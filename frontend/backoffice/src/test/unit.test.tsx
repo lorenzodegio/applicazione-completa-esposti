@@ -88,6 +88,20 @@ describe("accesso e ruoli", () => {
     expect(within(menu).getAllByRole("link").map((l) => l.textContent)).toEqual(["Uffici", "Utenti"]);
   });
 
+  it("l'amministratore cambia l'ufficio di un operatore (AMM-07)", async () => {
+    const igp = { id: "u2", codice: "IGP", nome: "Igiene pubblica", attivo: true };
+    const op = { id: "o1", username: "op.sint", nome_visualizzato: "Operatore sintetico", email: null, ruolo: "operatore", ufficio: uff, attivo: true };
+    const chiamate = simula({ "GET /auth/me": () => me("amministratore"), "GET /uffici": () => [uff, igp], "GET /utenti": () => [op],
+                              "PATCH /utenti/o1": () => ({ ...op, ufficio: igp }) });
+    const u = userEvent.setup();
+    avvia("/utenti");
+    await u.click(await screen.findByRole("button", { name: "Ruolo e ufficio" }));
+    const dialogo = screen.getByRole("dialog");
+    await u.selectOptions(within(dialogo).getByLabelText("Ufficio"), "u2");
+    await u.click(within(dialogo).getByRole("button", { name: "Salva" }));
+    await waitFor(() => expect(chiamate.find((c) => c.chiave === "PATCH /utenti/o1")?.corpo).toEqual({ ruolo: "operatore", ufficio_id: "u2" }));
+  });
+
   it("l'operatore non raggiunge Smistamento", async () => {
     simula({ "GET /auth/me": () => me("operatore"), "GET /home": () => homeVuota });
     avvia("/smistamento");
