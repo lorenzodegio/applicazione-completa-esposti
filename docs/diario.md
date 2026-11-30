@@ -274,3 +274,20 @@ Le decisioni di prodotto stabili finiscono anche in `backend/api/README.md` («D
   salvataggio in archivio e il commit resta un file nell'archivio senza documento (nessun dato nel database,
   nessun conteggio); si rimuove con una pulizia degli orfani dell'archivio, da fare insieme alla migrazione
   verso SharePoint (piano, sezione 4).
+
+## 2026-11-30 — aggancio con il motore vero sui lotti sintetici (coordinatore)
+
+- Motore 2.3.0 (contratto 1.3, `classificatore-esposti-v2` `76dec81`), applicazione `eb9dc45`, lotti
+  `docs/collaudo/lotti/` montati in sola lettura (`IMPORT_DIR=./docs/collaudo/lotti DEMO=0
+  MOTORE_URL=http://motore:8080`), RTX 5060 Ti, un documento alla volta.
+- **Lotto 1** (57 file: 52 da importare, 1 doppione, 4 saltati per formato): 20 pratiche, tutte uguali
+  ad `atteso.json` (nessuna pratica mista, nessun gruppo spezzato); tipo di documento 52/52; ogni
+  documento con il suo protocollo proprio; 30 collegamenti per richiamo, 1 per stesso proprio, 3 con anno
+  dedotto, 4 proposte «stesso luogo». Tempi senza cache: 16–22 s per documento (mediana 18 s, PDF
+  digitali, Word e RTF di una pagina), 15,5 minuti per il lotto.
+- **Lotto 1 importato di nuovo**: nessun documento e nessuna analisi in più.
+- **Lotto 2** (5 nuovi, 1 già presente): 21 pratiche, tutte come atteso, tipi 57/57.
+- **Secondo giro sul codice finale** con l'archivio dell'applicazione azzerato: il motore risponde dalla
+  sua cache (`da_cache`), 57 documenti in 0,4 minuti, stessi gruppi.
+- Stima per i 457 documenti reali senza cache: tra 2,5 e 4 ore (i reali hanno più pagine e molte
+  scansioni: 18–26 s per un digitale, 40–75 s per manoscritti e scansioni di 2 pagine).
