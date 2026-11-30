@@ -9,12 +9,12 @@ from ..analisi import analisi_pratica
 from ..arricchimento import arricchisci
 from ..db import get_db
 from ..deps import smistatore_o_operatore, solo_operatore, solo_smistatore
-from ..enums import OrigineValutazione, Ruolo, Stato, StatoTema
+from ..enums import Canale, OrigineValutazione, Ruolo, Stato, StatoTema
 from ..models import (
     Assegnazione, CambioStato, NotaInterna, Pratica, PraticaTema, RegistroAzioni, Tema, Ufficio, Utente,
     Valutazione, vista_analisi_principale, vista_disaccordo,
 )
-from ..permessi import carica_pratica, pratiche_visibili
+from ..permessi import carica_pratica, pratiche_elencabili, pratiche_visibili, tema_del_fascicolo
 from ..registro import registra
 from ..schemas import (
     AssegnazioneIn, CambioStatoIn, NotaIn, NotaOut, Pagina, PraticaOut, PraticaPatch,
@@ -63,6 +63,7 @@ def elenco(
     con_valutazione_ats: bool | None = None,
     disaccordo: bool | None = None,
     lettura_incerta: bool | None = None,
+    storiche: bool | None = None,
     dal: dt.date | None = None,
     al: dt.date | None = None,
     page: int = Query(default=1, ge=1),
@@ -70,7 +71,7 @@ def elenco(
     utente: Utente = Depends(smistatore_o_operatore),
     db: Session = Depends(get_db),
 ) -> Pagina:
-    q = pratiche_visibili(utente)
+    q = pratiche_elencabili(utente)
     if testo:
         t = f"%{_escape_like(testo)}%"
         q = q.where(or_(Pratica.protocollo.ilike(t), Pratica.comune.ilike(t),
@@ -79,9 +80,13 @@ def elenco(
         q = q.where(Pratica.stato == stato)
     if tipo:
         q = q.where(Pratica.tipo == tipo)
-    if tema:  # fascicolo: conta solo il tema confermato
-        q = q.where(exists().where(PraticaTema.pratica_id == Pratica.id, PraticaTema.stato == StatoTema.confermato,
+    if tema:  # fascicolo: il tema confermato (per le storiche anche quello proposto dall'IA)
+        q = q.where(exists().where(PraticaTema.pratica_id == Pratica.id,
+                                   tema_del_fascicolo(PraticaTema.stato, Pratica.canale),
                                    PraticaTema.tema_id == Tema.id, Tema.codice == tema))
+    if storiche is not None:
+        q = q.where((Pratica.canale == Canale.importazione_storica) if storiche
+                    else (Pratica.canale != Canale.importazione_storica))
     if con_valutazione_ats is not None:
         ats = exists().where(Valutazione.pratica_id == Pratica.id, Valutazione.origine == OrigineValutazione.import_ats)
         q = q.where(ats if con_valutazione_ats else ~ats)
@@ -107,8 +112,9 @@ def smistamento(
     utente: Utente = Depends(solo_smistatore),
     db: Session = Depends(get_db),
 ) -> Pagina:
-    # L'ufficio suggerito arriva con la proposta del motore (fase 2/5).
-    q = pratiche_visibili(utente).where(Pratica.stato == Stato.DA_SMISTARE)
+    # L'ufficio suggerito arriva con la proposta del motore (fase 2/5). Le storiche non ci passano mai.
+    q = pratiche_elencabili(utente).where(Pratica.stato == Stato.DA_SMISTARE,
+                                          Pratica.canale != Canale.importazione_storica)
     return _pagina(db, q, page, per_page, ordine=(Pratica.creata_il, Pratica.id))
 
 
@@ -119,7 +125,8 @@ def inbox(
     utente: Utente = Depends(smistatore_o_operatore),
     db: Session = Depends(get_db),
 ) -> Pagina:
-    q = pratiche_visibili(utente).where(Pratica.stato == Stato.DA_VALIDARE)
+    q = pratiche_elencabili(utente).where(Pratica.stato == Stato.DA_VALIDARE,
+                                          Pratica.canale != Canale.importazione_storica)
     return _pagina(db, q, page, per_page, ordine=(Pratica.creata_il, Pratica.id))  # ordine di arrivo
 
 
@@ -164,12 +171,18 @@ def assegna(pratica_id: uuid.UUID, dati: AssegnazioneIn, utente: Utente = Depend
             db: Session = Depends(get_db)) -> Pratica:
     pratica = carica_pratica(db, utente, pratica_id, per_modifica=True)
     _controlla_versione(pratica, dati.versione)
-    if pratica.stato not in (Stato.DA_SMISTARE, Stato.DA_VALIDARE):
+    storica = pratica.storica
+    if pratica.unita_in_id is not None:
+        raise HTTPException(409, "La pratica è stata unita a un'altra: si assegna quella")
+    if not storica and pratica.stato not in (Stato.DA_SMISTARE, Stato.DA_VALIDARE):
         raise HTTPException(409, f"Una pratica in stato {pratica.stato} non si può assegnare")
+    if storica and pratica.stato != Stato.CHIUSA:
+        raise HTTPException(409, "Una pratica storica si attribuisce a un ufficio dopo l'analisi")
     ufficio = db.get(Ufficio, dati.ufficio_id)
     if ufficio is None or not ufficio.attivo:
         raise HTTPException(422, "Ufficio non valido")
-    riassegnazione = pratica.stato == Stato.DA_VALIDARE
+    # storica: l'ufficio la vede in archivio, lo stato resta CHIUSA (nessuna Inbox)
+    riassegnazione = pratica.stato == Stato.DA_VALIDARE or (storica and pratica.ufficio_id is not None)
     if riassegnazione:
         if not dati.motivo or not dati.motivo.strip():
             raise HTTPException(422, "Il motivo è obbligatorio per le riassegnazioni")
@@ -179,7 +192,7 @@ def assegna(pratica_id: uuid.UUID, dati: AssegnazioneIn, utente: Utente = Depend
     precedente = pratica.ufficio_id
     db.add(Assegnazione(pratica_id=pratica.id, ufficio_id=ufficio.id, ufficio_precedente_id=precedente,
                         assegnata_da=utente.id, motivo=dati.motivo, da_proposta_ia=dati.da_proposta_ia))
-    if not riassegnazione:
+    if not riassegnazione and not storica:
         _cambia_stato(db, pratica, Stato.DA_VALIDARE, utente.id, None)
     pratica.ufficio = ufficio  # l'ufficio precedente perde subito la visibilità
     _aggiorna(pratica)
@@ -188,7 +201,7 @@ def assegna(pratica_id: uuid.UUID, dati: AssegnazioneIn, utente: Utente = Depend
              oggetto_tipo="pratica", oggetto_id=pratica.id, pratica_id=pratica.id,
              dettagli={"ufficio_id": str(ufficio.id),
                        "ufficio_precedente_id": str(precedente) if precedente else None,
-                       "da_proposta_ia": dati.da_proposta_ia})
+                       "da_proposta_ia": dati.da_proposta_ia, **({"storica": True} if storica else {})})
     db.commit()
     return pratica
 
@@ -222,6 +235,8 @@ def cambia_stato(pratica_id: uuid.UUID, dati: CambioStatoIn, utente: Utente = De
     r = regola(pratica.stato, dati.a_stato)
     if r is None or not r.generica:
         raise HTTPException(409, f"Transizione {pratica.stato} → {dati.a_stato} non ammessa")
+    if pratica.storica:
+        raise HTTPException(409, "Una pratica storica è archivio: non si riapre né si chiude")
     if utente.ruolo not in r.ruoli:
         raise HTTPException(403, "Operazione non consentita al tuo ruolo")
     if r.motivo_obbligatorio and not (dati.motivo and dati.motivo.strip()):

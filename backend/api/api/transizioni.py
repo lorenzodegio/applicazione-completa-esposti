@@ -16,6 +16,8 @@ class Regola:
 TRANSIZIONI: dict[tuple[Stato, Stato], Regola] = {
     # il worker del motore (sistema), a fine analisi o dopo tre tentativi falliti
     (Stato.IN_ANALISI, Stato.DA_SMISTARE): Regola(frozenset()),
+    # il worker, per le sole pratiche storiche (importazione in blocco): archivio, già chiuse
+    (Stato.IN_ANALISI, Stato.CHIUSA): Regola(frozenset()),
     # azione dedicata: assegnazione
     (Stato.DA_SMISTARE, Stato.DA_VALIDARE): Regola(frozenset({S})),
     # azione dedicata: validazione (richiede valutazione e temi: fase 3)

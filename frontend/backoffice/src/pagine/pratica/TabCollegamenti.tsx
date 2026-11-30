@@ -24,25 +24,37 @@ export function TabCollegamenti({ p }: { p: PraticaDettaglio }) {
     onSuccess: async () => { setCerca(""); setScelta(""); setNota(""); await aggiorna(); },
   });
   const scollega = useMutation({ mutationFn: (id: string) => api.scollega(id), onSuccess: aggiorna });
+  // collegamenti tra documenti: la persona conferma una proposta o esclude un collegamento (il ricalcolo non li tocca più)
+  const conferma = useMutation({ mutationFn: (id: string) => api.confermaCollegamentoDoc(id), onSuccess: aggiorna });
+  const escludi = useMutation({ mutationFn: (id: string) => api.rimuoviCollegamentoDoc(id), onSuccess: aggiorna });
   const manuali = (tipi.data ?? []).filter((t) => t.manuale);
 
   return (
     <section className="card pila" aria-label="Collegamenti">
       <h2>Pratiche collegate</h2>
       {q.isLoading && <Caricamento />}
-      <MessaggioErrore errore={q.error ?? scollega.error} />
+      <MessaggioErrore errore={q.error ?? scollega.error ?? conferma.error ?? escludi.error} />
       {q.data?.length === 0 && <Vuoto>Nessuna pratica collegata.</Vuoto>}
       <div className="elenco-voci">
         {q.data?.map((c, i) => (
-          <div key={c.id ?? `auto-${i}`} className="voce">
+          <div key={c.id ?? c.collegamento_documento_id ?? `auto-${i}`} className="voce">
             <span className="corpo">
               <span className="titolo">{c.etichetta}{c.automatico ? " (automatico)" : ""}</span>
+              {c.livello === "documento" && <span className="meta">Collegamento tra documenti{c.stato === "proposto" ? ": non unisce nulla finché qualcuno non lo conferma" : ""}</span>}
               {c.pratica.id
                 ? <span className="meta"><Link to={`/pratiche/${c.pratica.id}`}>{c.pratica.titolo}</Link> · {c.pratica.protocollo ? `Prot. ${c.pratica.protocollo} · ` : ""}{ETICHETTA_STATO[c.pratica.stato]}</span>
                 : <span className="meta">Pratica {c.pratica.numero}{c.pratica.ufficio ? ` · ${c.pratica.ufficio.nome}` : ""} · {ETICHETTA_STATO[c.pratica.stato]} (di un altro ufficio: non consultabile)</span>}
               {c.nota && <span className="meta">{c.nota}</span>}
             </span>
             {c.id && <button type="button" className="btn pericolo piccolo" onClick={() => scollega.mutate(c.id!)}>Rimuovi</button>}
+            {c.collegamento_documento_id && c.stato === "proposto" && c.pratica.id && (
+              <button type="button" className="btn piccolo" disabled={conferma.isPending}
+                onClick={() => conferma.mutate(c.collegamento_documento_id!)}>Conferma</button>
+            )}
+            {c.collegamento_documento_id && (
+              <button type="button" className="btn pericolo piccolo" disabled={escludi.isPending}
+                onClick={() => escludi.mutate(c.collegamento_documento_id!)}>{c.stato === "proposto" ? "Scarta" : "Escludi"}</button>
+            )}
           </div>
         ))}
       </div>

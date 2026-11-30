@@ -10,6 +10,7 @@ import { Fascicoli } from "./pagine/Fascicoli";
 import { Smistamento } from "./pagine/Smistamento";
 import { Uffici } from "./pagine/Uffici";
 import { Utenti } from "./pagine/Utenti";
+import { Importazioni } from "./pagine/Importazioni";
 
 function Radice() {
   const { me } = useSessione();
@@ -35,6 +36,7 @@ export function App() {
           <Route element={<Protetta ruoli={["amministratore"]} />}>
             <Route path="uffici" element={<Uffici />} />
             <Route path="utenti" element={<Utenti />} />
+            <Route path="importazioni" element={<Importazioni />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

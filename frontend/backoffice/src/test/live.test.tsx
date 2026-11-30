@@ -151,7 +151,7 @@ describe.skipIf(!BACKEND)("end-to-end contro il backend vero", () => {
     const u = await accedi("admin");
     expect(await screen.findByRole("heading", { name: "Uffici" }, attesa)).toBeInTheDocument();
     const menu = screen.getByRole("navigation", { name: "Menu principale" });
-    expect(within(menu).getAllByRole("link").map((l) => l.textContent)).toEqual(["Uffici", "Utenti"]);
+    expect(within(menu).getAllByRole("link").map((l) => l.textContent)).toEqual(["Uffici", "Utenti", "Importazioni"]);
     await u.click(within(menu).getByRole("link", { name: "Utenti" }));
     const form = await screen.findByRole("form", { name: "Nuovo utente" }, attesa);
     const nome = `prova.${Date.now() % 100000}`;
@@ -163,6 +163,23 @@ describe.skipIf(!BACKEND)("end-to-end contro il backend vero", () => {
     await u.click(within(form).getByRole("button", { name: "Crea utente" }));
     expect(await screen.findByText(nome, { exact: false }, attesa)).toBeInTheDocument();
   });
+
+  it("amministratore: Importazioni elenca le cartelle della radice e una prova dà solo conteggi", async () => {
+    const u = await accedi("admin");
+    await u.click(await screen.findByRole("link", { name: "Importazioni" }, attesa));
+    const modulo = await screen.findByRole("form", { name: "Nuova importazione" }, attesa);
+    await within(modulo).findByRole("option", { name: /^lotto1 \(\d+ file\)$/ }, attesa);   // i lotti sintetici montati in sola lettura
+    await u.selectOptions(within(modulo).getByLabelText("Cartella"), "lotto2");
+    await u.click(within(modulo).getByRole("checkbox", { name: /Solo prova/ }));
+    await u.click(within(modulo).getByRole("button", { name: "Avvia importazione" }));
+    const lotto = await screen.findByRole("article", { name: "Lotto lotto2" }, attesa);
+    await waitFor(() => expect(lotto).toHaveTextContent("Concluso"), { timeout: 20000 });
+    expect(within(lotto).getByText("Da importare").nextSibling).toHaveTextContent("6");
+    expect(lotto).toHaveTextContent(".txt: 1");
+    // l'amministratore non vede le pratiche, nemmeno quelle storiche
+    expect((await fetch("/api/v1/pratiche?storiche=true")).status).toBe(403);
+    expect((await apiDiretta("/importazioni")).lotti[0].conteggi).not.toHaveProperty("file");
+  }, 30000);
 
   it("Fascicoli: il tema confermato compare con il suo percorso", async () => {
     const u = await accedi("op.vet");

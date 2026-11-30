@@ -5,7 +5,7 @@ import type { components } from "./schema";
 type S = components["schemas"];
 export type FiltriPratiche = {
   testo?: string; stato?: string; tema?: string; tipo?: string;
-  con_valutazione_ats?: boolean; disaccordo?: boolean; lettura_incerta?: boolean;
+  con_valutazione_ats?: boolean; disaccordo?: boolean; lettura_incerta?: boolean; storiche?: boolean;
   dal?: string; al?: string; page?: number; per_page?: number;
 };
 
@@ -50,6 +50,8 @@ export const api = {
   collegamenti: (id: string) => get<T.Collegamento[]>(`/pratiche/${id}/collegamenti`),
   collega: (id: string, corpo: S["CollegamentoIn"]) => post<T.Collegamento>(`/pratiche/${id}/collegamenti`, corpo),
   scollega: (cid: string) => del<void>(`/collegamenti/${cid}`),
+  confermaCollegamentoDoc: (cid: string) => post<T.CollegamentoDocumento>(`/collegamenti-documenti/${cid}/conferma`),
+  rimuoviCollegamentoDoc: (cid: string) => post<T.CollegamentoDocumento>(`/collegamenti-documenti/${cid}/rimuovi`),
   // documenti e motore
   documenti: (id: string) => get<T.Documento[]>(`/pratiche/${id}/documenti`),
   analisiDocumento: (did: string) => get<T.Analisi[]>(`/documenti/${did}/analisi`),
@@ -76,4 +78,8 @@ export const api = {
   reimpostaPassword: (id: string, password: string) => post<void>(`/utenti/${id}/password`, { password }),
   creaUfficio: (corpo: S["UfficioIn"]) => post<T.Ufficio>("/uffici", corpo),
   modificaUfficio: (id: string, corpo: S["UfficioPatch"]) => patch<T.Ufficio>(`/uffici/${id}`, corpo),
+  importazioni: () => get<T.Importazioni>("/importazioni"),
+  avviaImportazione: (cartella: string, prova: boolean) => post<T.Importazione>("/importazioni", { cartella, prova }),
+  riprendiImportazione: (id: string) => post<T.Importazione>(`/importazioni/${id}/riprendi`),
+  ricalcolaCollegamenti: () => post<{ conteggi: Record<string, unknown> }>("/collegamenti-documenti/ricalcola"),
 };

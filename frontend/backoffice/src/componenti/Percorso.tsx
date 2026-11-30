@@ -16,6 +16,7 @@ export function Percorso({ passi }: { passi: Passo[] }) {
               <span className="solo-lettori"> — {s.stato === "concluso" ? "passo concluso" : s.stato === "in_corso" ? "in corso" : "atteso"}</span>
             </div>
             <div className="titolo" style={{ fontWeight: 700 }}>{s.titolo}</div>
+            {s.protocollo && <div className="protocollo">Prot. {s.protocollo}</div>}
             {s.testo && <div>{s.testo}</div>}
             {s.documento_id && (
               <a href={`${api.urlContenuto(s.documento_id)}${s.pagina ? `#page=${s.pagina}` : ""}`} target="_blank" rel="noreferrer">
