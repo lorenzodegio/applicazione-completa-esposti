@@ -105,12 +105,16 @@ def modifica_utente(utente_id: uuid.UUID, dati: UtentePatch, admin: Utente = Dep
     if ruolo != Ruolo.operatore and "ruolo" in campi and "ufficio_id" not in campi:
         ufficio_id = None  # cambiando ruolo da operatore l'ufficio decade
     _valida_ruolo_ufficio(db, ruolo, ufficio_id)
-    modificati = []
+    modificati, dettagli = [], {}
     for campo in ("nome_visualizzato", "email", "attivo"):
         if campo in campi and getattr(dati, campo) is not None:
             setattr(utente, campo, getattr(dati, campo))
             modificati.append(campo)
     if ruolo != utente.ruolo or ufficio_id != utente.ufficio_id:
+        # nel registro solo codici e id: da quale ruolo/ufficio a quale
+        dettagli = {"ruolo": {"prima": utente.ruolo.value, "dopo": ruolo.value},
+                    "ufficio_id": {"prima": str(utente.ufficio_id) if utente.ufficio_id else None,
+                                   "dopo": str(ufficio_id) if ufficio_id else None}}
         utente.ruolo, utente.ufficio_id = ruolo, ufficio_id
         modificati += ["ruolo", "ufficio_id"]
     if dati.attivo is False or ruolo != Ruolo.operatore or "ruolo" in modificati:
@@ -118,8 +122,9 @@ def modifica_utente(utente_id: uuid.UUID, dati: UtentePatch, admin: Utente = Dep
                                                    Sessione.revocata.is_(False))).scalars():
             s.revocata = True  # ruolo/ufficio cambiati o utente disattivato: si riaccede
     registra(db, utente_id=admin.id, azione="utente.modifica", oggetto_tipo="utente", oggetto_id=utente.id,
-             dettagli={"campi": sorted(set(modificati))})
+             dettagli={"campi": sorted(set(modificati)), **dettagli})
     db.commit()
+    db.refresh(utente)  # altrimenti la risposta porta ancora il vecchio ufficio (relazione già caricata)
     return utente
 
 
