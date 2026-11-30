@@ -19,7 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from documenti import ArchivioDocumenti, ErroreArchivio, RiferimentoArchivio
@@ -32,8 +32,10 @@ from motore.contratto import Risultato
 from .archivio import get_archivio
 from .config import get_settings
 from .db import get_sessionmaker
-from .enums import Stato, StatoLavoro
-from .models import CambioStato, Documento, LavoroMotore, Pratica, RisultatoMotore
+from .collegamenti_documenti import BLOCCO_RICALCOLO, ricalcola
+from .enums import Canale, Stato, StatoImportazione, StatoLavoro
+from .importazione import gestisci_importazioni
+from .models import CambioStato, Documento, Importazione, LavoroMotore, Pratica, ProtocolloDocumento, RisultatoMotore
 from .registro import registra
 from .valutazione import proponi_temi
 
@@ -134,6 +136,9 @@ def _salva_risultato(db: Session, lavoro: LavoroMotore, doc: Documento, r: Risul
                      archivio: ArchivioDocumenti) -> Esito:
     if r.documento.id != str(doc.id) or r.documento.sha256 != doc.sha256:
         return _fallisci(db, lavoro, "risultato_non_coerente", False)
+    # prima di scrivere: il lock del ricalcolo dei collegamenti (che sposta documenti e blocca pratiche), così
+    # i due prendono i lock nello stesso ordine e non si bloccano a vicenda
+    db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": BLOCCO_RICALCOLO})
     # testo per pagina: accanto al documento in archivio, non nel database
     testo = json.dumps({"versione_contratto": r.versione_contratto, "documento_id": str(doc.id),
                         "sha256_documento": doc.sha256,
@@ -158,6 +163,12 @@ def _salva_risultato(db: Session, lavoro: LavoroMotore, doc: Documento, r: Risul
         temi_proposti=[t.model_dump(mode="json") for t in r.temi])
     db.add(ris)
     db.flush()
+    # protocolli citati (1.3; per un risultato 1.2 ricavati da `protocollo`): l'ultimo risultato li sostituisce
+    db.execute(delete(ProtocolloDocumento).where(ProtocolloDocumento.documento_id == doc.id))
+    db.add_all([ProtocolloDocumento(documento_id=doc.id, risultato_id=ris.id, numero=p.numero, anno=p.anno,
+                                    anno_dedotto=p.anno_dedotto, data=p.data, ruolo=p.ruolo, fonte=p.fonte,
+                                    frase=p.frase, pagina=p.pagina) for p in r.protocolli or []])
+    db.flush()
     if db.get(Pratica, doc.pratica_id).documento_principale_id == doc.id:
         nuovi = proponi_temi(db, doc.pratica_id, ris)
         if nuovi:
@@ -167,15 +178,21 @@ def _salva_risultato(db: Session, lavoro: LavoroMotore, doc: Documento, r: Risul
     registra(db, utente_id=None, azione="motore.completato", oggetto_tipo="lavoro_motore", oggetto_id=lavoro.id,
              pratica_id=lavoro.pratica_id,
              dettagli={"documento_id": str(doc.id), "versione_motore": r.versione_motore,
-                       "lettura_incerta": r.lettura_incerta, "pagine": len(r.pagine)})
+                       "lettura_incerta": r.lettura_incerta, "pagine": len(r.pagine),
+                       "protocolli": len(r.protocolli or []), "da_cache": bool(r.da_cache)})
     db.flush()
     _concludi_pratica_se_pronta(db, lavoro.pratica_id)
+    # collegamenti del solo documento (senza unire pratiche); per un lotto in corso li ricalcola tutti a fine lotto
+    lotto = db.get(Importazione, doc.importazione_id) if doc.importazione_id else None
+    if lotto is None or lotto.stato == StatoImportazione.concluso:
+        ricalcola(db, motivo="documento", documenti={doc.id})
     db.commit()
     return Esito("completato")
 
 
 def _concludi_pratica_se_pronta(db: Session, pratica_id: uuid.UUID) -> None:
-    """Chiuse tutte le analisi: IN_ANALISI → DA_SMISTARE (transizione del sistema).
+    """Chiuse tutte le analisi: IN_ANALISI → DA_SMISTARE (transizione del sistema); una pratica storica
+    (importazione in blocco) va invece in CHIUSA: è archivio, non entra in Smistamento né in Inbox.
     Si precompilano solo i dati ancora vuoti; ufficio, valutazione e temi restano alle persone."""
     aperti = db.execute(select(LavoroMotore.id).where(
         LavoroMotore.pratica_id == pratica_id,
@@ -198,10 +215,13 @@ def _concludi_pratica_se_pronta(db: Session, pratica_id: uuid.UUID) -> None:
             if not pratica.comune and comune:
                 pratica.comune = comune
                 dettagli["comune"] = comune
-    db.add(CambioStato(pratica_id=pratica.id, da_stato=pratica.stato, a_stato=Stato.DA_SMISTARE, utente_id=None))
-    pratica.stato = Stato.DA_SMISTARE
+    a_stato = Stato.CHIUSA if pratica.canale == Canale.importazione_storica else Stato.DA_SMISTARE
+    db.add(CambioStato(pratica_id=pratica.id, da_stato=pratica.stato, a_stato=a_stato, utente_id=None))
+    pratica.stato = a_stato
     pratica.versione += 1
     pratica.aggiornata_il = _ora()
+    if a_stato == Stato.CHIUSA:
+        dettagli["a"] = Stato.CHIUSA.value
     registra(db, utente_id=None, azione="pratica.analisi_conclusa", oggetto_tipo="pratica", oggetto_id=pratica.id,
              pratica_id=pratica.id, dettagli=dettagli or None)
 
@@ -273,17 +293,23 @@ def elabora(db: Session, lavoro: LavoroMotore, *, client: ClientMotore, archivio
 
 
 def esegui_coda(*, client: ClientMotore | None = None, archivio: ArchivioDocumenti | None = None,
-                dormi: Callable[[float], None] = time.sleep, max_attese_occupato: int = 50) -> dict[str, int]:
-    """Svuota la coda, un lavoro alla volta. Restituisce i conteggi per esito."""
+                dormi: Callable[[float], None] = time.sleep, max_attese_occupato: int = 50,
+                importazioni: bool = True) -> dict[str, int]:
+    """Svuota la coda, un lavoro alla volta. Restituisce i conteggi per esito.
+    Tra un lavoro e l'altro guarda i lotti di importazione: scorre quelli in attesa (o interrotti) e chiude
+    quelli con le analisi concluse (ricalcolo dei collegamenti)."""
     client, archivio = client or get_client(), archivio or get_archivio()
     conteggi: dict[str, int] = {}
     attese = 0
     with get_sessionmaker()() as db:
         riprendi_interrotti(db)
     while True:
+        ancora_da_scorrere = gestisci_importazioni(archivio) if importazioni else False
         with get_sessionmaker()() as db:
             lavoro = prendi_prossimo(db)
             if lavoro is None:
+                if ancora_da_scorrere:   # coda vuota ma un lotto da scorrere: il prossimo blocco di file
+                    continue
                 return conteggi
             esito = elabora(db, lavoro, client=client, archivio=archivio, dormi=dormi)
         if esito.tipo == "occupato":

@@ -92,8 +92,8 @@ pratiche sintetiche in stati diversi (titoli che finiscono con `_demo` e alcune 
 cd ~/classificatore-esposti-v2 && docker compose up -d motore     # avvia anche l'IA locale (Ollama)
 cd ~/applicazione-completa-esposti && MOTORE_URL=http://motore:8080 DEMO=1 docker compose up -d
 ```
-Controlla **http://127.0.0.1:8100/api/v1/salute**: motore `"stato":"ok"`, `"versione_motore":"2.2.0"`,
-`"versione_contratto":"1.2"`. Il primo documento dopo l'avvio impiega circa un minuto in più (carica i modelli).
+Controlla **http://127.0.0.1:8100/api/v1/salute**: motore `"stato":"ok"`, `"versione_motore":"2.3.0"`,
+`"versione_contratto":"1.3"` (l'applicazione accetta qualunque `1.x`). Il primo documento dopo l'avvio impiega circa un minuto in più (carica i modelli).
 
 Per tornare al finto motore: `cd ~/applicazione-completa-esposti && DEMO=1 docker compose up -d`.
 
@@ -140,7 +140,7 @@ Indirizzo: **http://127.0.0.1:5173**. Password di tutti: **`password-sintetica-1
 | `gestore_delle_pratiche` | smistatore | — | Home, Inbox, Fascicoli, Gestione pratiche, **Smistamento** |
 | `op.vet` | operatore | Medicina Veterinaria | Home, Inbox, Fascicoli, Gestione pratiche |
 | `op.igp` | operatore | Igiene pubblica | Home, Inbox, Fascicoli, Gestione pratiche |
-| `admin` | amministratore | — | **solo** Uffici, Utenti (nessuna pratica) |
+| `admin` | amministratore | — | **solo** Uffici, Utenti, Importazioni (nessuna pratica) |
 
 Cinque password sbagliate di fila per lo stesso utente lo bloccano per 15 minuti: per le prove sul blocco
 usa un utente creato apposta (PER-11), non quelli qui sopra.
@@ -152,6 +152,14 @@ usa un utente creato apposta (PER-11), non quelli qui sopra.
 Tutti **inventati**. Da Windows si trovano in
 `\\wsl.localhost\Ubuntu\home\lorenzo\applicazione-completa-esposti\docs\collaudo\dati\`
 (si rigenerano con `scripts/genera-dati-collaudo.sh`).
+
+**Doppioni** (dal 30/11/2026): un file **identico** a uno già caricato non diventa un secondo documento: il server
+risponde «Il file … è già presente nella pratica ESP-…». Per ripetere una prova con un file già usato, prima
+riparti puliti (2.4) oppure tieni conto che il secondo caricamento è rifiutato (è la prova CAR-13).
+
+I **lotti per l'importazione in blocco** (AMM-09, AMM-10) sono in `docs/collaudo/lotti/` (`lotto1`, `lotto2`;
+si rigenerano con `scripts/genera-lotto-sintetico.sh`): l'ambiente va avviato con
+`IMPORT_DIR=./docs/collaudo/lotti` (docs/avvio.md, «Importazione in blocco»).
 
 | File | Cos'è | Con il finto motore |
 |---|---|---|
@@ -202,19 +210,19 @@ Per il **motore vero** si usano anche i documenti sintetici del motore (sulla wo
 |---|---|---|---|
 | 1. Accesso | ACC-01…07 | 7 | Syed |
 | 2. Permessi e sicurezza | PER-01…13 | 13 | **Khalil e Syed, separatamente** |
-| 3. Caricamento | CAR-01…12 | 12 | Khalil |
+| 3. Caricamento | CAR-01…13 | 13 | Khalil |
 | 4. Motore | MOT-01…16 | 16 | Khalil |
 | 5. Smistamento | SMI-01…08 | 8 | Syed |
 | 6. Inbox e valutazione | INB-01…10 | 10 | Syed |
 | 7. Pratica e storico | PRA-01…11 | 11 | Syed |
 | 8. Fascicoli e temi | FAS-01…07 | 7 | Syed |
-| 9. Gestione pratiche e Home | GES-01…08 | 8 | Syed |
+| 9. Gestione pratiche e Home | GES-01…09 | 9 | Syed |
 | 10. Registro delle azioni | REG-01…05 | 5 | Khalil |
-| 11. Amministrazione | AMM-01…08 | 8 | Khalil |
+| 11. Amministrazione | AMM-01…10 | 10 | Khalil |
 | 12. Robustezza | ROB-01…07 | 7 | Khalil |
 | 13. Privacy | PRI-01…05 | 5 | **Khalil e Syed, separatamente** |
 
-Totale: **117 prove**. Khalil 66 (48 sue + 18 in comune), Syed 69 (51 sue + 18 in comune).
+Totale: **121 prove**. Khalil 69 (51 sue + 18 in comune), Syed 70 (52 sue + 18 in comune).
 Le aree in comune si fanno **in modo indipendente**: ognuno le esegue da solo e registra il proprio esito,
 senza confrontarsi prima.
 
@@ -337,7 +345,7 @@ Ruolo: `admin`
 1. Controlla il menu.
 2. Scrivi http://127.0.0.1:5173/pratiche/ seguito da un id di pratica annotato.
 
-**Atteso:** menu con solo **Uffici** e **Utenti**; l'indirizzo della pratica riporta a **Uffici** senza
+**Atteso:** menu con solo **Uffici**, **Utenti** e **Importazioni**; l'indirizzo della pratica riporta a **Uffici** senza
 mostrare nulla della pratica.
 
 Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
@@ -551,6 +559,16 @@ sovrascrive).
 
 Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 
+#### CAR-13 — Lo stesso file due volte
+1. Carica `C04_esposto_rumori.rtf` (se non l'hai già fatto in CAR-04).
+2. Caricalo di nuovo, da solo; poi insieme a `C03_esposto_gatti.docx` con «Tutti i file in una sola pratica».
+
+**Atteso:** il secondo caricamento è rifiutato con «Il file «C04_esposto_rumori.rtf» è già presente nella
+pratica ESP-…» (il numero della pratica esistente); nel caricamento insieme a C03 non entra **nessuno** dei due
+file (né documento né analisi nuova); C03 da solo, dopo, si carica.
+
+Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
+
 ### Area 4 — Motore (Khalil)
 
 **Finto motore (MOT-01…09):** come `gestore_delle_pratiche`, carica ogni file **da solo** (una pratica per file), poi
@@ -635,7 +653,7 @@ volta. Annota nelle note i **secondi** di ogni analisi (dall'avvio dell'analisi 
 #### MOT-10 — Il motore vero risponde
 1. Apri http://127.0.0.1:8100/api/v1/salute.
 
-**Atteso:** `"stato":"ok"`; nel motore `"stato":"ok"`, `"versione_motore":"2.2.0"`, `"versione_contratto":"1.2"`.
+**Atteso:** `"stato":"ok"`; nel motore `"stato":"ok"`, `"versione_motore":"2.3.0"`, `"versione_contratto":"1.3"`.
 
 Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 
@@ -1132,6 +1150,19 @@ stessi filtri.
 
 Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 
+#### GES-09 — Pratiche storiche
+Ruolo: `smistatore`, dopo AMM-10 (i due lotti importati)
+1. In **Gestione pratiche** spunta **Storiche**; cerca `0006120/2024` e apri la pratica.
+2. Guarda **Percorso**, **Documenti** e **Collegamenti**; poi **Smistamento** e **Inbox**.
+3. Apri la pratica con protocollo `0001777/2024` → **Collegamenti**: conferma la proposta «Stesso luogo».
+
+**Atteso:** 1. solo pratiche con l'etichetta «Storica», già *Chiuse* (21 dopo i due lotti); 2. percorso con
+«Esposto ricevuto» (Prot. 0006120/2024), «Verbale di sopralluogo» (Prot. 0006475/2024), «Riscontro ricevuto»
+(Prot. 0006690/2024), tre documenti con i loro protocolli; nessuna storica in Smistamento né in Inbox; nessun
+pulsante «Riapri»; 3. dopo la conferma le due pratiche diventano una (quattro documenti, 20 storiche).
+
+Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
+
 ### Area 10 — Registro delle azioni (Khalil)
 
 Il registro di una pratica è nella scheda **Note e registro** → «Registro delle azioni». Non c'è ancora una
@@ -1181,7 +1212,7 @@ Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 
 ### Area 11 — Amministrazione (Khalil)
 
-Tutte le prove come `admin` (pagine **Uffici** e **Utenti**).
+Tutte le prove come `admin` (pagine **Uffici**, **Utenti** e, da AMM-09, **Importazioni**).
 
 #### AMM-01 — Creare un ufficio
 1. **Uffici** → «Nuovo ufficio»: codice `COLL`, nome `Ufficio di collaudo` → **Crea ufficio**.
@@ -1250,6 +1281,29 @@ Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 
 **Atteso:** l'ufficio disattivato non compare tra quelli assegnabili; l'operatore non si crea («Un operatore
 richiede un ufficio attivo»).
+
+Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
+
+#### AMM-09 — Importazione in blocco di un lotto storico
+Ambiente avviato con `IMPORT_DIR=./docs/collaudo/lotti` (sezione 4). Ruolo: `admin`
+1. **Importazioni** → Cartella `lotto1` → spunta «Solo prova» → **Avvia importazione**.
+2. Di nuovo `lotto1`, senza «Solo prova»; aspetta *Concluso* (circa un minuto con il finto motore).
+
+**Atteso:** nell'elenco delle cartelle solo `lotto1`, `lotto1/copie`, `lotto2` (nessun percorso da scrivere);
+1. la prova conclude con «Da importare 52», saltati `.eml: 1, .jpg: 2, .txt: 1`, «Doppioni nel lotto 1» e
+nessuna pratica creata; 2. «Importati 52», «52 concluse su 52», «pratiche unite 32», una proposta da
+confermare. Mai nomi di file, protocolli o contenuti nella pagina. Come `gestore_delle_pratiche`: 20 pratiche
+storiche (GES-09).
+
+Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
+
+#### AMM-10 — Di nuovo lo stesso lotto, poi il secondo
+Ruolo: `admin`, dopo AMM-09
+1. Importa ancora `lotto1`.
+2. Importa `lotto2`.
+
+**Atteso:** 1. «Importati 0», «Già presenti 53» (anche la copia in `copie/`), «0 concluse su 0» (nessuna nuova analisi); 2. «Importati 5»,
+«Già presenti 1»; le pratiche storiche diventano 21 (i documenti nuovi completano quelle del primo lotto).
 
 Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 

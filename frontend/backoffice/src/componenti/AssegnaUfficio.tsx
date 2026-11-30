@@ -5,12 +5,13 @@ import type { Pratica } from "../api/tipi";
 import { Dialogo, MessaggioErrore } from "./ui";
 
 /** Assegnazione (da DA_SMISTARE) o riassegnazione (da DA_VALIDARE, con motivo obbligatorio). */
-export function AssegnaUfficio({ pratica, onChiudi }: { pratica: Pick<Pratica, "id" | "versione" | "stato" | "ufficio">; onChiudi: () => void }) {
+export function AssegnaUfficio({ pratica, onChiudi }: { pratica: Pick<Pratica, "id" | "versione" | "stato" | "ufficio"> & { storica?: boolean }; onChiudi: () => void }) {
   const qc = useQueryClient();
   const uffici = useQuery({ queryKey: ["uffici"], queryFn: api.uffici });
   const [ufficio, setUfficio] = useState("");
   const [motivo, setMotivo] = useState("");
-  const riassegna = pratica.stato === "DA_VALIDARE";
+  // pratica storica: si attribuisce a un ufficio (resta chiusa); cambiare ufficio chiede il motivo
+  const riassegna = pratica.stato === "DA_VALIDARE" || (!!pratica.storica && !!pratica.ufficio);
   const assegna = useMutation({
     mutationFn: () => api.assegna(pratica.id, { versione: pratica.versione, ufficio_id: ufficio, motivo: motivo.trim() || null, da_proposta_ia: false }),
     onSuccess: async () => { await qc.invalidateQueries(); onChiudi(); },

@@ -485,10 +485,66 @@
       "Canale": {
         "enum": [
           "caricamento_manuale",
-          "import_cartella"
+          "import_cartella",
+          "importazione_storica"
         ],
         "title": "Canale",
         "type": "string"
+      },
+      "CartellaImportOut": {
+        "properties": {
+          "cartella": {
+            "title": "Cartella",
+            "type": "string"
+          },
+          "file": {
+            "title": "File",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "cartella",
+          "file"
+        ],
+        "title": "CartellaImportOut",
+        "type": "object"
+      },
+      "CollegamentoDocumentoOut": {
+        "properties": {
+          "deciso_il": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deciso Il"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "stato": {
+            "title": "Stato",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "stato",
+          "deciso_il"
+        ],
+        "title": "CollegamentoDocumentoOut",
+        "type": "object"
       },
       "CollegamentoIn": {
         "properties": {
@@ -524,9 +580,33 @@
       },
       "CollegamentoOut": {
         "properties": {
+          "altro_documento_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Altro Documento Id"
+          },
           "automatico": {
             "title": "Automatico",
             "type": "boolean"
+          },
+          "collegamento_documento_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collegamento Documento Id"
           },
           "creato_il": {
             "anyOf": [
@@ -539,6 +619,18 @@
               }
             ],
             "title": "Creato Il"
+          },
+          "documento_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Documento Id"
           },
           "etichetta": {
             "title": "Etichetta",
@@ -556,6 +648,11 @@
             ],
             "title": "Id"
           },
+          "livello": {
+            "default": "pratica",
+            "title": "Livello",
+            "type": "string"
+          },
           "nota": {
             "anyOf": [
               {
@@ -569,6 +666,17 @@
           },
           "pratica": {
             "$ref": "#/components/schemas/PraticaRef"
+          },
+          "stato": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stato"
           },
           "tipo": {
             "$ref": "#/components/schemas/TipoCollegamentoOut"
@@ -667,6 +775,14 @@
             "default": false,
             "title": "Principale",
             "type": "boolean"
+          },
+          "protocolli": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ProtocolloDocOut"
+            },
+            "title": "Protocolli",
+            "type": "array"
           },
           "sha256": {
             "title": "Sha256",
@@ -818,6 +934,173 @@
           "disaccordo"
         ],
         "title": "HomeOut",
+        "type": "object"
+      },
+      "ImportazioneIn": {
+        "properties": {
+          "cartella": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Cartella",
+            "type": "string"
+          },
+          "prova": {
+            "default": false,
+            "title": "Prova",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cartella"
+        ],
+        "title": "ImportazioneIn",
+        "type": "object"
+      },
+      "ImportazioneOut": {
+        "properties": {
+          "aggiornata_il": {
+            "format": "date-time",
+            "title": "Aggiornata Il",
+            "type": "string"
+          },
+          "analisi": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "default": {},
+            "title": "Analisi",
+            "type": "object"
+          },
+          "avviata_da": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avviata Da"
+          },
+          "avviata_il": {
+            "format": "date-time",
+            "title": "Avviata Il",
+            "type": "string"
+          },
+          "cartella": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cartella"
+          },
+          "conclusa_il": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conclusa Il"
+          },
+          "conteggi": {
+            "additionalProperties": true,
+            "title": "Conteggi",
+            "type": "object"
+          },
+          "esito": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Esito"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "iniziata_il": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iniziata Il"
+          },
+          "prova": {
+            "title": "Prova",
+            "type": "boolean"
+          },
+          "stato": {
+            "title": "Stato",
+            "type": "string"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tipo",
+          "cartella",
+          "prova",
+          "stato",
+          "avviata_da",
+          "avviata_il",
+          "iniziata_il",
+          "conclusa_il",
+          "aggiornata_il",
+          "conteggi",
+          "esito"
+        ],
+        "title": "ImportazioneOut",
+        "type": "object"
+      },
+      "ImportazioniOut": {
+        "properties": {
+          "cartelle": {
+            "items": {
+              "$ref": "#/components/schemas/CartellaImportOut"
+            },
+            "title": "Cartelle",
+            "type": "array"
+          },
+          "configurata": {
+            "title": "Configurata",
+            "type": "boolean"
+          },
+          "lotti": {
+            "items": {
+              "$ref": "#/components/schemas/ImportazioneOut"
+            },
+            "title": "Lotti",
+            "type": "array"
+          }
+        },
+        "required": [
+          "configurata",
+          "cartelle",
+          "lotti"
+        ],
+        "title": "ImportazioniOut",
         "type": "object"
       },
       "LavoroOut": {
@@ -1099,6 +1382,17 @@
               }
             ]
           },
+          "protocollo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocollo"
+          },
           "stato": {
             "title": "Stato",
             "type": "string"
@@ -1244,6 +1538,11 @@
               }
             ]
           },
+          "storica": {
+            "default": false,
+            "title": "Storica",
+            "type": "boolean"
+          },
           "temi": {
             "default": [],
             "items": {
@@ -1269,6 +1568,18 @@
                 "type": "null"
               }
             ]
+          },
+          "unita_in_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unita In Id"
           },
           "valutazione": {
             "anyOf": [
@@ -1364,6 +1675,11 @@
           "stato": {
             "$ref": "#/components/schemas/Stato"
           },
+          "storica": {
+            "default": false,
+            "title": "Storica",
+            "type": "boolean"
+          },
           "tipo": {
             "title": "Tipo",
             "type": "string"
@@ -1381,6 +1697,18 @@
                 "type": "null"
               }
             ]
+          },
+          "unita_in_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unita In Id"
           },
           "versione": {
             "title": "Versione",
@@ -1498,6 +1826,17 @@
           },
           "stato": {
             "$ref": "#/components/schemas/Stato"
+          },
+          "storica": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storica"
           },
           "tipo": {
             "anyOf": [
@@ -1631,12 +1970,25 @@
           "stato": {
             "$ref": "#/components/schemas/Stato"
           },
+          "storica": {
+            "default": false,
+            "title": "Storica",
+            "type": "boolean"
+          },
           "temi": {
             "default": [],
             "items": {
               "type": "string"
             },
             "title": "Temi",
+            "type": "array"
+          },
+          "temi_proposti": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Temi Proposti",
             "type": "array"
           },
           "tipo": {
@@ -1656,6 +2008,18 @@
                 "type": "null"
               }
             ]
+          },
+          "unita_in_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unita In Id"
           },
           "valutazione": {
             "anyOf": [
@@ -1723,6 +2087,70 @@
         "title": "PropostaRiga",
         "type": "object"
       },
+      "ProtocolloDocOut": {
+        "description": "Un protocollo citato dal documento (contratto 1.3): il proprio o uno richiamato.",
+        "properties": {
+          "anno": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anno"
+          },
+          "anno_dedotto": {
+            "title": "Anno Dedotto",
+            "type": "boolean"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data"
+          },
+          "fonte": {
+            "title": "Fonte",
+            "type": "string"
+          },
+          "frase": {
+            "title": "Frase",
+            "type": "string"
+          },
+          "numero": {
+            "title": "Numero",
+            "type": "string"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "ruolo": {
+            "title": "Ruolo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "numero",
+          "anno",
+          "anno_dedotto",
+          "data",
+          "ruolo",
+          "fonte",
+          "frase",
+          "pagina"
+        ],
+        "title": "ProtocolloDocOut",
+        "type": "object"
+      },
       "RestituzioneIn": {
         "properties": {
           "motivo": {
@@ -1741,6 +2169,20 @@
           "motivo"
         ],
         "title": "RestituzioneIn",
+        "type": "object"
+      },
+      "RicalcoloOut": {
+        "properties": {
+          "conteggi": {
+            "additionalProperties": true,
+            "title": "Conteggi",
+            "type": "object"
+          }
+        },
+        "required": [
+          "conteggi"
+        ],
+        "title": "RicalcoloOut",
         "type": "object"
       },
       "RicercaRapidaOut": {
@@ -3149,6 +3591,176 @@
         ]
       }
     },
+    "/api/v1/collegamenti-documenti/ricalcola": {
+      "post": {
+        "description": "Ricalcolo a mano su tutto l'archivio (idempotente): solo conteggi in risposta.",
+        "operationId": "ricalcola_collegamenti_api_v1_collegamenti_documenti_ricalcola_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "esposti_sessione",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Esposti Sessione"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RicalcoloOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ricalcola Collegamenti",
+        "tags": [
+          "importazioni"
+        ]
+      }
+    },
+    "/api/v1/collegamenti-documenti/{collegamento_id}/conferma": {
+      "post": {
+        "description": "La persona conferma: il collegamento conta per le pratiche e il ricalcolo non lo toccherà più.\nSe entrambe le pratiche sono storiche, il ricalcolo che segue le unisce.",
+        "operationId": "conferma_api_v1_collegamenti_documenti__collegamento_id__conferma_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collegamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collegamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "esposti_sessione",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Esposti Sessione"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollegamentoDocumentoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conferma",
+        "tags": [
+          "importazioni"
+        ]
+      }
+    },
+    "/api/v1/collegamenti-documenti/{collegamento_id}/rimuovi": {
+      "post": {
+        "description": "La persona lo esclude: non conta più e il ricalcolo non lo ricrea. I documenti già uniti non si spostano.",
+        "operationId": "rimuovi_api_v1_collegamenti_documenti__collegamento_id__rimuovi_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "collegamento_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Collegamento Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "esposti_sessione",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Esposti Sessione"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollegamentoDocumentoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Rimuovi",
+        "tags": [
+          "importazioni"
+        ]
+      }
+    },
     "/api/v1/collegamenti/{collegamento_id}": {
       "delete": {
         "description": "Rimozione logica. Basta vedere uno dei due lati; altrimenti il collegamento «non esiste».",
@@ -3496,7 +4108,7 @@
     },
     "/api/v1/fascicoli/{codice}/pratiche": {
       "get": {
-        "description": "Pratiche con il tema confermato, in ordine di tempo (il percorso del fascicolo).",
+        "description": "Pratiche con il tema confermato (storiche: anche proposto), in ordine di tempo (il percorso del fascicolo).",
         "operationId": "pratiche_fascicolo_api_v1_fascicoli__codice__pratiche_get",
         "parameters": [
           {
@@ -3622,6 +4234,232 @@
         "summary": "Home",
         "tags": [
           "schermate"
+        ]
+      }
+    },
+    "/api/v1/importazioni": {
+      "get": {
+        "operationId": "elenco_api_v1_importazioni_get",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "esposti_sessione",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Esposti Sessione"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportazioniOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Elenco",
+        "tags": [
+          "importazioni"
+        ]
+      },
+      "post": {
+        "description": "Solo una cartella tra quelle elencate dal server; il lotto lo scorre il worker.",
+        "operationId": "avvia_api_v1_importazioni_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "esposti_sessione",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Esposti Sessione"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportazioneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportazioneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Avvia",
+        "tags": [
+          "importazioni"
+        ]
+      }
+    },
+    "/api/v1/importazioni/{lotto_id}": {
+      "get": {
+        "operationId": "dettaglio_api_v1_importazioni__lotto_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lotto_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lotto Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "esposti_sessione",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Esposti Sessione"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportazioneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dettaglio",
+        "tags": [
+          "importazioni"
+        ]
+      }
+    },
+    "/api/v1/importazioni/{lotto_id}/riprendi": {
+      "post": {
+        "description": "Un lotto andato in errore torna in coda: riparte dalla stessa cartella, i file già importati si saltano.",
+        "operationId": "riprendi_api_v1_importazioni__lotto_id__riprendi_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lotto_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lotto Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "cookie",
+            "name": "esposti_sessione",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Esposti Sessione"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportazioneOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Riprendi",
+        "tags": [
+          "importazioni"
         ]
       }
     },
@@ -3873,6 +4711,22 @@
                 }
               ],
               "title": "Lettura Incerta"
+            }
+          },
+          {
+            "in": "query",
+            "name": "storiche",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Storiche"
             }
           },
           {

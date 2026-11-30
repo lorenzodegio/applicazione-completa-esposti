@@ -72,6 +72,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/collegamenti-documenti/ricalcola": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ricalcola Collegamenti
+         * @description Ricalcolo a mano su tutto l'archivio (idempotente): solo conteggi in risposta.
+         */
+        post: operations["ricalcola_collegamenti_api_v1_collegamenti_documenti_ricalcola_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collegamenti-documenti/{collegamento_id}/conferma": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Conferma
+         * @description La persona conferma: il collegamento conta per le pratiche e il ricalcolo non lo toccherà più.
+         *     Se entrambe le pratiche sono storiche, il ricalcolo che segue le unisce.
+         */
+        post: operations["conferma_api_v1_collegamenti_documenti__collegamento_id__conferma_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/collegamenti-documenti/{collegamento_id}/rimuovi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rimuovi
+         * @description La persona lo esclude: non conta più e il ricalcolo non lo ricrea. I documenti già uniti non si spostano.
+         */
+        post: operations["rimuovi_api_v1_collegamenti_documenti__collegamento_id__rimuovi_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/collegamenti/{collegamento_id}": {
         parameters: {
             query?: never;
@@ -173,7 +234,7 @@ export interface paths {
         };
         /**
          * Pratiche Fascicolo
-         * @description Pratiche con il tema confermato, in ordine di tempo (il percorso del fascicolo).
+         * @description Pratiche con il tema confermato (storiche: anche proposto), in ordine di tempo (il percorso del fascicolo).
          */
         get: operations["pratiche_fascicolo_api_v1_fascicoli__codice__pratiche_get"];
         put?: never;
@@ -195,6 +256,64 @@ export interface paths {
         get: operations["home_api_v1_home_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importazioni": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Elenco */
+        get: operations["elenco_api_v1_importazioni_get"];
+        put?: never;
+        /**
+         * Avvia
+         * @description Solo una cartella tra quelle elencate dal server; il lotto lo scorre il worker.
+         */
+        post: operations["avvia_api_v1_importazioni_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importazioni/{lotto_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Dettaglio */
+        get: operations["dettaglio_api_v1_importazioni__lotto_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/importazioni/{lotto_id}/riprendi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Riprendi
+         * @description Un lotto andato in errore torna in coda: riparte dalla stessa cartella, i file già importati si saltano.
+         */
+        post: operations["riprendi_api_v1_importazioni__lotto_id__riprendi_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -888,7 +1007,28 @@ export interface components {
          * Canale
          * @enum {string}
          */
-        Canale: "caricamento_manuale" | "import_cartella";
+        Canale: "caricamento_manuale" | "import_cartella" | "importazione_storica";
+        /** CartellaImportOut */
+        CartellaImportOut: {
+            /** Cartella */
+            cartella: string;
+            /** File */
+            file: number;
+        };
+        /** CollegamentoDocumentoOut */
+        CollegamentoDocumentoOut: {
+            /** Deciso Il */
+            deciso_il: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Stato */
+            stato: string;
+            /** Tipo */
+            tipo: string;
+        };
         /** CollegamentoIn */
         CollegamentoIn: {
             /** Nota */
@@ -906,17 +1046,30 @@ export interface components {
         };
         /** CollegamentoOut */
         CollegamentoOut: {
+            /** Altro Documento Id */
+            altro_documento_id?: string | null;
             /** Automatico */
             automatico: boolean;
+            /** Collegamento Documento Id */
+            collegamento_documento_id?: string | null;
             /** Creato Il */
             creato_il?: string | null;
+            /** Documento Id */
+            documento_id?: string | null;
             /** Etichetta */
             etichetta: string;
             /** Id */
             id: string | null;
+            /**
+             * Livello
+             * @default pratica
+             */
+            livello: string;
             /** Nota */
             nota: string | null;
             pratica: components["schemas"]["PraticaRef"];
+            /** Stato */
+            stato?: string | null;
             tipo: components["schemas"]["TipoCollegamentoOut"];
         };
         /**
@@ -960,6 +1113,11 @@ export interface components {
              * @default false
              */
             principale: boolean;
+            /**
+             * Protocolli
+             * @default []
+             */
+            protocolli: components["schemas"]["ProtocolloDocOut"][];
             /** Sha256 */
             sha256: string;
             /** Tipo Documento */
@@ -1002,6 +1160,70 @@ export interface components {
             fascicoli_piu_attivi: components["schemas"]["FascicoloOut"][];
             /** Ultimi Arrivi */
             ultimi_arrivi: components["schemas"]["PraticaRiga"][];
+        };
+        /** ImportazioneIn */
+        ImportazioneIn: {
+            /** Cartella */
+            cartella: string;
+            /**
+             * Prova
+             * @default false
+             */
+            prova: boolean;
+        };
+        /** ImportazioneOut */
+        ImportazioneOut: {
+            /**
+             * Aggiornata Il
+             * Format: date-time
+             */
+            aggiornata_il: string;
+            /**
+             * Analisi
+             * @default {}
+             */
+            analisi: {
+                [key: string]: number;
+            };
+            /** Avviata Da */
+            avviata_da: string | null;
+            /**
+             * Avviata Il
+             * Format: date-time
+             */
+            avviata_il: string;
+            /** Cartella */
+            cartella: string | null;
+            /** Conclusa Il */
+            conclusa_il: string | null;
+            /** Conteggi */
+            conteggi: {
+                [key: string]: unknown;
+            };
+            /** Esito */
+            esito: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Iniziata Il */
+            iniziata_il: string | null;
+            /** Prova */
+            prova: boolean;
+            /** Stato */
+            stato: string;
+            /** Tipo */
+            tipo: string;
+        };
+        /** ImportazioniOut */
+        ImportazioniOut: {
+            /** Cartelle */
+            cartelle: components["schemas"]["CartellaImportOut"][];
+            /** Configurata */
+            configurata: boolean;
+            /** Lotti */
+            lotti: components["schemas"]["ImportazioneOut"][];
         };
         /** LavoroOut */
         LavoroOut: {
@@ -1106,6 +1328,8 @@ export interface components {
             /** Passo */
             passo: string;
             pratica_collegata?: components["schemas"]["PraticaRef"] | null;
+            /** Protocollo */
+            protocollo?: string | null;
             /** Stato */
             stato: string;
             /** Testo */
@@ -1163,6 +1387,11 @@ export interface components {
             stato: components["schemas"]["Stato"];
             stato_analisi?: components["schemas"]["StatoAnalisiOut"] | null;
             /**
+             * Storica
+             * @default false
+             */
+            storica: boolean;
+            /**
              * Temi
              * @default []
              */
@@ -1172,6 +1401,8 @@ export interface components {
             /** Titolo */
             titolo: string;
             ufficio: components["schemas"]["UfficioRef"] | null;
+            /** Unita In Id */
+            unita_in_id?: string | null;
             valutazione?: components["schemas"]["ValutazioneVista"] | null;
             /** Versione */
             versione: number;
@@ -1203,11 +1434,18 @@ export interface components {
             /** Protocollo */
             protocollo: string | null;
             stato: components["schemas"]["Stato"];
+            /**
+             * Storica
+             * @default false
+             */
+            storica: boolean;
             /** Tipo */
             tipo: string;
             /** Titolo */
             titolo: string;
             ufficio: components["schemas"]["UfficioRef"] | null;
+            /** Unita In Id */
+            unita_in_id?: string | null;
             /** Versione */
             versione: number;
         };
@@ -1236,6 +1474,8 @@ export interface components {
             /** Protocollo */
             protocollo?: string | null;
             stato: components["schemas"]["Stato"];
+            /** Storica */
+            storica?: boolean | null;
             /** Tipo */
             tipo?: string | null;
             /** Titolo */
@@ -1289,15 +1529,27 @@ export interface components {
             protocollo: string | null;
             stato: components["schemas"]["Stato"];
             /**
+             * Storica
+             * @default false
+             */
+            storica: boolean;
+            /**
              * Temi
              * @default []
              */
             temi: string[];
+            /**
+             * Temi Proposti
+             * @default []
+             */
+            temi_proposti: string[];
             /** Tipo */
             tipo: string;
             /** Titolo */
             titolo: string;
             ufficio: components["schemas"]["UfficioRef"] | null;
+            /** Unita In Id */
+            unita_in_id?: string | null;
             valutazione?: components["schemas"]["EsitoRiga"] | null;
             /** Versione */
             versione: number;
@@ -1312,12 +1564,41 @@ export interface components {
             /** Urgenza */
             urgenza: string | null;
         };
+        /**
+         * ProtocolloDocOut
+         * @description Un protocollo citato dal documento (contratto 1.3): il proprio o uno richiamato.
+         */
+        ProtocolloDocOut: {
+            /** Anno */
+            anno: number | null;
+            /** Anno Dedotto */
+            anno_dedotto: boolean;
+            /** Data */
+            data: string | null;
+            /** Fonte */
+            fonte: string;
+            /** Frase */
+            frase: string;
+            /** Numero */
+            numero: string;
+            /** Pagina */
+            pagina: number;
+            /** Ruolo */
+            ruolo: string;
+        };
         /** RestituzioneIn */
         RestituzioneIn: {
             /** Motivo */
             motivo: string;
             /** Versione */
             versione: number;
+        };
+        /** RicalcoloOut */
+        RicalcoloOut: {
+            /** Conteggi */
+            conteggi: {
+                [key: string]: unknown;
+            };
         };
         /** RicercaRapidaOut */
         RicercaRapidaOut: {
@@ -1830,6 +2111,103 @@ export interface operations {
             };
         };
     };
+    ricalcola_collegamenti_api_v1_collegamenti_documenti_ricalcola_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                esposti_sessione?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RicalcoloOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conferma_api_v1_collegamenti_documenti__collegamento_id__conferma_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collegamento_id: string;
+            };
+            cookie?: {
+                esposti_sessione?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollegamentoDocumentoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rimuovi_api_v1_collegamenti_documenti__collegamento_id__rimuovi_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collegamento_id: string;
+            };
+            cookie?: {
+                esposti_sessione?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollegamentoDocumentoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rimuovi_api_v1_collegamenti__collegamento_id__delete: {
         parameters: {
             query?: never;
@@ -2093,6 +2471,138 @@ export interface operations {
             };
         };
     };
+    elenco_api_v1_importazioni_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                esposti_sessione?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportazioniOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    avvia_api_v1_importazioni_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                esposti_sessione?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportazioneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportazioneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dettaglio_api_v1_importazioni__lotto_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lotto_id: string;
+            };
+            cookie?: {
+                esposti_sessione?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportazioneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    riprendi_api_v1_importazioni__lotto_id__riprendi_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lotto_id: string;
+            };
+            cookie?: {
+                esposti_sessione?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportazioneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     inbox_api_v1_inbox_get: {
         parameters: {
             query?: {
@@ -2170,6 +2680,7 @@ export interface operations {
                 con_valutazione_ats?: boolean | null;
                 disaccordo?: boolean | null;
                 lettura_incerta?: boolean | null;
+                storiche?: boolean | null;
                 dal?: string | null;
                 al?: string | null;
                 page?: number;

@@ -1,8 +1,4 @@
-"""Modello dei dati — piano, sezioni 3.1, 3.2, 3.3 e 3.6 (primo passo).
-
-Restano da aggiungere nei passi successivi: risultato_motore / lavoro_motore,
-valutazione, pratica_tema, attivita, collegamenti, importazione.
-"""
+"""Modello dei dati — piano, sezione 3."""
 import datetime as dt
 import uuid
 from enum import Enum as PyEnum
@@ -15,8 +11,8 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 from .enums import (
-    Canale, OrigineTema, OrigineValutazione, Provider, Ruolo, Stato, StatoAttivita, StatoLavoro, StatoTema,
-    TipoArchivio,
+    Canale, OrigineTema, OrigineValutazione, Provider, Ruolo, Stato, StatoAttivita, StatoCollegamentoDoc,
+    StatoImportazione, StatoLavoro, StatoTema, TipoArchivio, TipoCollegamentoDoc,
 )
 
 
@@ -135,7 +131,14 @@ class Pratica(Base):
     creata_il: Mapped[dt.datetime] = _ora()
     aggiornata_il: Mapped[dt.datetime] = _ora()
     versione: Mapped[int] = mapped_column(Integer, default=1)
+    # pratica svuotata dal ricalcolo dei collegamenti: i suoi documenti sono passati a questa (resta tracciata,
+    # nascosta dagli elenchi)
+    unita_in_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("pratica.id"), index=True)
     ufficio: Mapped[Ufficio | None] = relationship(lazy="joined")
+
+    @property
+    def storica(self) -> bool:
+        return self.canale == Canale.importazione_storica
 
 
 class Documento(Base):
@@ -145,7 +148,7 @@ class Documento(Base):
     nome_file: Mapped[str] = mapped_column(String(500))
     tipo_mime: Mapped[str | None] = mapped_column(String(100))
     dimensione: Mapped[int | None] = mapped_column(BigInteger)
-    sha256: Mapped[str] = mapped_column(String(64))
+    sha256: Mapped[str] = mapped_column(String(64), index=True)   # impronta: anche per i doppioni
     archivio: Mapped[TipoArchivio] = mapped_column(_enum(TipoArchivio, "tipo_archivio"))
     id_archivio: Mapped[str] = mapped_column(Text)
     id_archivio_testo: Mapped[str | None] = mapped_column(Text)
@@ -154,6 +157,27 @@ class Documento(Base):
     caricato_da: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utente.id"))
     caricato_il: Mapped[dt.datetime] = _ora()
     sostituito_da: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("documento.id"))
+    importazione_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("importazione.id"), index=True)
+
+
+class ProtocolloDocumento(Base):
+    """Protocolli citati da un documento (contratto 1.3, `protocolli`): l'ultimo risultato li sostituisce."""
+    __tablename__ = "protocollo_documento"
+    __table_args__ = (
+        CheckConstraint("ruolo IN ('proprio', 'richiamato')", name="ck_protocollo_documento_ruolo"),
+        Index("ix_protocollo_documento_numero", "numero"),
+    )
+    id: Mapped[uuid.UUID] = _pk()
+    documento_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documento.id"), index=True)
+    risultato_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("risultato_motore.id"))
+    numero: Mapped[str] = mapped_column(String(7))
+    anno: Mapped[int | None] = mapped_column(Integer)
+    anno_dedotto: Mapped[bool] = mapped_column(Boolean, default=False)
+    data: Mapped[dt.date | None] = mapped_column(Date)
+    ruolo: Mapped[str] = mapped_column(String(16))
+    fonte: Mapped[str] = mapped_column(String(16))
+    frase: Mapped[str] = mapped_column(Text)
+    pagina: Mapped[int] = mapped_column(Integer)
 
 
 # --- 3.4 Motore ---------------------------------------------------------------
@@ -285,6 +309,48 @@ class Collegamento(Base):
     tipo: Mapped[TipoCollegamento] = relationship(lazy="joined")
 
 
+class CollegamentoDocumento(Base):
+    """Collegamento tra due documenti (coppia ordinata: documento_a_id < documento_b_id).
+
+    `automatico` e `proposto` li scrive il ricalcolo; `confermato` e `rimosso` sono decisioni di una persona
+    e il ricalcolo non li cambia mai. Le pratiche sono i gruppi di documenti collegati (automatici + confermati).
+    """
+    __tablename__ = "collegamento_documento"
+    __table_args__ = (
+        UniqueConstraint("documento_a_id", "documento_b_id", "tipo", name="uq_collegamento_documento"),
+        CheckConstraint("documento_a_id < documento_b_id", name="ck_collegamento_documento_ordine"),
+    )
+    id: Mapped[uuid.UUID] = _pk()
+    documento_a_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documento.id"), index=True)
+    documento_b_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("documento.id"), index=True)
+    tipo: Mapped[TipoCollegamentoDoc] = mapped_column(_enum(TipoCollegamentoDoc, "tipo_collegamento_doc"))
+    stato: Mapped[StatoCollegamentoDoc] = mapped_column(_enum(StatoCollegamentoDoc, "stato_collegamento_doc"), index=True)
+    motivo: Mapped[str | None] = mapped_column(String(32))   # richiamo | stesso_proprio | anno_dedotto | stesso_luogo
+    creato_il: Mapped[dt.datetime] = _ora()
+    creato_da: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utente.id"))      # null = ricalcolo
+    deciso_da: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utente.id"))
+    deciso_il: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# --- 3.9 Importazioni --------------------------------------------------------------
+
+class Importazione(Base):
+    """Un lotto di importazione. `conteggi`: solo numeri (mai nomi di file, protocolli o contenuti)."""
+    __tablename__ = "importazione"
+    id: Mapped[uuid.UUID] = _pk()
+    tipo: Mapped[str] = mapped_column(String(32), default="cartella")       # cartella | valutazioni_ats
+    cartella: Mapped[str | None] = mapped_column(Text)                       # relativa alla radice delle importazioni
+    prova: Mapped[bool] = mapped_column(Boolean, default=False)
+    stato: Mapped[StatoImportazione] = mapped_column(_enum(StatoImportazione, "stato_importazione"), index=True)
+    avviata_da: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("utente.id"))   # null = comando sulla macchina
+    avviata_il: Mapped[dt.datetime] = _ora()
+    iniziata_il: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    conclusa_il: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    aggiornata_il: Mapped[dt.datetime] = _ora()
+    conteggi: Mapped[dict] = mapped_column(JSONB, default=dict)
+    esito: Mapped[str | None] = mapped_column(String(64))                     # codice, mai testo dei file
+
+
 # Viste calcolate (migrazione 0004), fuori da Base.metadata: si leggono, non si creano da qui.
 _viste = MetaData()
 vista_analisi_principale = Table(
@@ -293,6 +359,11 @@ vista_analisi_principale = Table(
 vista_disaccordo = Table(
     "pratica_disaccordo", _viste, Column("pratica_id", Uuid), Column("diff_esito", Boolean),
     Column("diff_urgenza", Boolean), Column("diff_azione", Boolean), Column("in_disaccordo", Boolean))
+# Collegamenti tra documenti visti come coppie di pratiche diverse, nei due versi (migrazione 0008).
+vista_collegamenti_pratiche = Table(
+    "collegamento_documento_pratiche", _viste, Column("collegamento_id", Uuid), Column("tipo", String),
+    Column("stato", String), Column("pratica_id", Uuid), Column("altra_pratica_id", Uuid),
+    Column("documento_id", Uuid), Column("altro_documento_id", Uuid))
 
 
 # --- 3.6 Lavorazione ---------------------------------------------------------

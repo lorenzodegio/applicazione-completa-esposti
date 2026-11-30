@@ -18,11 +18,13 @@ from ..config import get_settings
 from ..db import get_db
 from ..deps import smistatore_o_operatore, solo_smistatore
 from ..enums import Canale, Stato, StatoLavoro, TipoArchivio
-from ..models import CambioStato, Documento, LavoroMotore, Pratica, Utente
+from ..collegamenti import id_visibili
+from ..importazione import blocca_impronta
+from ..models import CambioStato, Documento, LavoroMotore, Pratica, ProtocolloDocumento, Utente
 from ..numerazione import prossimo_numero
 from ..permessi import carica_pratica
 from ..registro import registra
-from ..schemas import AnalisiOut, DocumentoOut, LavoroOut, NuovaPraticaOut, PraticaOut
+from ..schemas import AnalisiOut, DocumentoOut, LavoroOut, NuovaPraticaOut, PraticaOut, ProtocolloDocOut
 
 router = APIRouter(tags=["documenti e motore"])
 
@@ -34,7 +36,8 @@ def _carica_documento(db: Session, utente: Utente, documento_id: uuid.UUID) -> t
     return doc, carica_pratica(db, utente, doc.pratica_id)  # stesso perimetro della pratica: 404 se non visibile
 
 
-def _salva_file(db: Session, archivio: ArchivioDocumenti, pratica: Pratica, f: UploadFile, utente: Utente) -> Documento:
+def _salva_file(db: Session, archivio: ArchivioDocumenti, pratica: Pratica, f: UploadFile, utente: Utente,
+                visti: set[str]) -> Documento:
     cfg = get_settings()
     nome = (f.filename or "documento").replace("\\", "/").split("/")[-1][:500] or "documento"
     doc_id = uuid.uuid4()
@@ -45,6 +48,11 @@ def _salva_file(db: Session, archivio: ArchivioDocumenti, pratica: Pratica, f: U
     if rif.dimensione > cfg.max_mb_per_file * 1024 * 1024:
         archivio.elimina(rif.id_archivio)
         raise HTTPException(413, f"Il file «{nome}» supera {cfg.max_mb_per_file} MB")
+    if rif.sha256 in visti:
+        archivio.elimina(rif.id_archivio)
+        raise HTTPException(422, f"Il file «{nome}» è stato inviato due volte")
+    _controlla_doppione(db, archivio, rif, nome, utente)
+    visti.add(rif.sha256)
     doc = Documento(id=doc_id, pratica_id=pratica.id, nome_file=nome,
                     tipo_mime=f.content_type or mimetypes.guess_type(nome)[0], dimensione=rif.dimensione,
                     sha256=rif.sha256, archivio=TipoArchivio(rif.archivio), id_archivio=rif.id_archivio,
@@ -58,11 +66,53 @@ def _salva_file(db: Session, archivio: ArchivioDocumenti, pratica: Pratica, f: U
     return doc
 
 
+def _controlla_doppione(db: Session, archivio: ArchivioDocumenti, rif, nome: str, utente: Utente) -> None:
+    """Un file con la stessa impronta di un documento già presente non diventa un secondo documento (né una
+    seconda analisi): 409 con la pratica che lo contiene (per chi non la vede: solo numero, ufficio e stato)."""
+    blocca_impronta(db, rif.sha256)   # controllo e inserimento insieme: niente doppioni da richieste parallele
+    esistente = db.execute(select(Documento).where(Documento.sha256 == rif.sha256)
+                           .order_by(Documento.caricato_il).limit(1)).scalar_one_or_none()
+    if esistente is None:
+        return
+    archivio.elimina(rif.id_archivio)
+    altra = db.get(Pratica, esistente.pratica_id)
+    if altra.unita_in_id:
+        altra = db.get(Pratica, altra.unita_in_id) or altra
+    visibile = bool(id_visibili(db, utente, [altra.id]))
+    raise HTTPException(409, {
+        "codice": "documento_gia_presente",
+        "messaggio": f"Il file «{nome}» è già presente nella pratica {altra.numero}: non si carica una seconda volta",
+        "pratica": {"id": str(altra.id) if visibile else None, "numero": altra.numero, "stato": altra.stato.value,
+                    "ufficio": altra.ufficio.nome if altra.ufficio else None},
+        "documento_id": str(esistente.id) if visibile else None,
+    })
+
+
 def _doc_out(db: Session, doc: Documento, pratica: Pratica) -> DocumentoOut:
     out = DocumentoOut.model_validate(doc)
     out.principale = pratica.documento_principale_id == doc.id
     out.analisi = stato_analisi_documento(db, doc.id)
+    out.protocolli = [ProtocolloDocOut.model_validate(p) for p in db.execute(
+        select(ProtocolloDocumento).where(ProtocolloDocumento.documento_id == doc.id)
+        .order_by(ProtocolloDocumento.ruolo,  # «proprio» prima di «richiamato»
+                  ProtocolloDocumento.pagina, ProtocolloDocumento.id)).scalars()]
     return out
+
+
+def _salva_tutti(db: Session, archivio: ArchivioDocumenti, pratica: Pratica, files: list[UploadFile],
+                 utente: Utente) -> list[Documento]:
+    """Tutti i file o nessuno: se uno è rifiutato, quelli già messi in archivio da questa richiesta si tolgono."""
+    docs: list[Documento] = []
+    visti: set[str] = set()
+    try:
+        for f in files:
+            docs.append(_salva_file(db, archivio, pratica, f, utente, visti))
+    except HTTPException:
+        for d in docs:
+            archivio.elimina(d.id_archivio)
+        db.rollback()
+        raise
+    return docs
 
 
 def _controlla_numero(files: list[UploadFile]) -> None:
@@ -93,11 +143,7 @@ def nuova_pratica(
     db.add(CambioStato(pratica_id=pratica.id, da_stato=None, a_stato=Stato.IN_ANALISI, utente_id=utente.id))
     registra(db, utente_id=utente.id, azione="pratica.crea", oggetto_tipo="pratica", oggetto_id=pratica.id,
              pratica_id=pratica.id, dettagli={"canale": "caricamento_manuale", "documenti": len(files)})
-    try:
-        docs = [_salva_file(db, archivio, pratica, f, utente) for f in files]
-    except HTTPException:
-        db.rollback()
-        raise
+    docs = _salva_tutti(db, archivio, pratica, files, utente)
     pratica.documento_principale_id = docs[0].id
     db.commit()
     return NuovaPraticaOut(pratica=PraticaOut.model_validate(pratica),
@@ -119,11 +165,7 @@ def aggiungi_documenti(pratica_id: uuid.UUID, files: list[UploadFile] = File(...
                        archivio: ArchivioDocumenti = Depends(get_archivio)) -> list[DocumentoOut]:
     _controlla_numero(files)
     pratica = carica_pratica(db, utente, pratica_id, per_modifica=True)
-    try:
-        docs = [_salva_file(db, archivio, pratica, f, utente) for f in files]
-    except HTTPException:
-        db.rollback()
-        raise
+    docs = _salva_tutti(db, archivio, pratica, files, utente)
     if pratica.documento_principale_id is None:
         pratica.documento_principale_id = docs[0].id
     db.commit()

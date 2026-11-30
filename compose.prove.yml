@@ -11,9 +11,11 @@ services:
     networks: !override [ default ]
     environment:
       ESPOSTI_MOTORE_URL: http://motore-finto:8080
+    volumes: !override [ "archivio:/dati", "./docs/collaudo/lotti:/import:ro" ]   # i lotti sintetici
 
   worker:
     networks: !override [ default ]
+    volumes: !override [ "archivio:/dati", "./docs/collaudo/lotti:/import:ro" ]
     environment:
       ESPOSTI_MOTORE_URL: http://motore-finto:8080
       ESPOSTI_MOTORE_INTERVALLO_SECONDI: "0.5"
