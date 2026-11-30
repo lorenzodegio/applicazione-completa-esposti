@@ -1,7 +1,7 @@
 import pytest
 from sqlalchemy import select
 
-from api.enums import Ruolo
+from api.enums import Ruolo, Stato
 from api.models import RegistroAzioni, Utente
 from conftest import PASSWORD
 
@@ -87,6 +87,33 @@ def test_admin_non_si_disattiva_e_disattivare_revoca_sessioni(crea_utente, crea_
     co = accedi(op)
     assert c.patch(f"{P}/utenti/{op.id}", json={"attivo": False}).status_code == 200
     assert co.get(f"{P}/auth/me").status_code == 401
+
+
+def test_admin_cambia_ufficio_di_un_operatore(crea_utente, crea_ufficio, crea_pratica, accedi, db):
+    """AMM-07: il nuovo ufficio vale subito (perimetro), le sessioni si chiudono, il registro dice da dove a dove."""
+    admin, vet, igp = crea_utente(Ruolo.amministratore), crea_ufficio(), crea_ufficio()
+    op = crea_utente(Ruolo.operatore, vet)
+    p_vet, p_igp = crea_pratica(Stato.DA_VALIDARE, vet), crea_pratica(Stato.DA_VALIDARE, igp)
+    co = accedi(op)
+    assert co.get(f"{P}/pratiche/{p_igp.id}").status_code == 404
+    c = accedi(admin)
+    r = c.patch(f"{P}/utenti/{op.id}", json={"ufficio_id": str(igp.id)})
+    assert r.status_code == 200 and r.json()["ufficio"]["id"] == str(igp.id) and r.json()["ruolo"] == "operatore"
+    assert co.get(f"{P}/auth/me").status_code == 401  # deve riaccedere
+    co = accedi(op)
+    assert co.get(f"{P}/pratiche/{p_igp.id}").status_code == 200
+    assert co.get(f"{P}/pratiche/{p_vet.id}").status_code == 404
+    riga = db.execute(select(RegistroAzioni).where(RegistroAzioni.azione == "utente.modifica",
+                                                   RegistroAzioni.oggetto_id == str(op.id))).scalar_one()
+    assert riga.utente_id == admin.id
+    assert riga.dettagli["ufficio_id"] == {"prima": str(vet.id), "dopo": str(igp.id)}
+    assert riga.dettagli["ruolo"] == {"prima": "operatore", "dopo": "operatore"}
+    # verso un ufficio disattivato o senza ufficio: no
+    spento = crea_ufficio(attivo=False)
+    assert c.patch(f"{P}/utenti/{op.id}", json={"ufficio_id": str(spento.id)}).status_code == 422
+    assert c.patch(f"{P}/utenti/{op.id}", json={"ufficio_id": None}).status_code == 422
+    # solo l'amministratore
+    assert accedi(crea_utente(Ruolo.smistatore)).patch(f"{P}/utenti/{op.id}", json={"ufficio_id": str(vet.id)}).status_code == 403
 
 
 def test_uffici_si_disattivano_non_si_cancellano(crea_utente, accedi):

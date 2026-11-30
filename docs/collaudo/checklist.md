@@ -1234,10 +1234,12 @@ Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 
 #### AMM-07 — Cambiare l'ufficio di un operatore
-1. Riattiva `op.collaudo` e cambiagli l'ufficio in **Igiene pubblica**.
+1. Riattiva `op.collaudo`, clicca **Ruolo e ufficio** sulla sua riga, scegli **Igiene pubblica** e **Salva**.
 2. Accedi come `op.collaudo`.
 
-**Atteso:** ora vede le pratiche di Igiene pubblica (come `op.igp`) e nessuna di Veterinaria.
+**Atteso:** nella tabella l'ufficio è cambiato; se `op.collaudo` era collegato deve riaccedere; ora vede le
+pratiche di Igiene pubblica (come `op.igp`) e nessuna di Veterinaria. Nel registro (REG-04) c'è una riga
+`utente.modifica` con l'ufficio di prima e quello di dopo.
 
 Esito: [ ] OK  [ ] KO  [ ] N/A — Note:
 
