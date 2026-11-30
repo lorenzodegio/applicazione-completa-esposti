@@ -26,7 +26,7 @@ docker compose up -d --build
 | `db` | PostgreSQL 16 (volume `pgdata`) | solo in rete Docker |
 | `api` | migrazioni + demo sintetica all'avvio, poi FastAPI | http://127.0.0.1:8100/api/v1 (documentazione su `/docs`) |
 | `worker` | coda dei lavori, un documento alla volta | reti `default` ed `esposti_interna` |
-| `motore-finto` | finto motore, contratto 1.2, porta 8080 | `http://motore-finto:8080` (solo in rete Docker) |
+| `motore-finto` | finto motore, contratto 1.3, porta 8080 (con l'indice dei lotti sintetici, sotto) | `http://motore-finto:8080` (solo in rete Docker) |
 | `backoffice` | Vite, inoltra `/api` all'API | http://127.0.0.1:5173 |
 
 La porta 8000 dell'host è occupata da un servizio di Windows: per questo l'API è pubblicata su **8100**.
@@ -67,7 +67,7 @@ Password di tutti: `password-sintetica-1` (solo sviluppo).
 | `gestore_delle_pratiche` | smistatore (vede tutto, assegna, carica nuovi esposti) |
 | `op.vet` | operatore di Medicina Veterinaria |
 | `op.igp` | operatore di Igiene pubblica |
-| `admin` | amministratore (uffici e utenti, non vede le pratiche) |
+| `admin` | amministratore (uffici, utenti e importazioni in blocco; non vede le pratiche) |
 
 La demo crea 8 pratiche sintetiche analizzate dal finto e ne assegna alcune agli uffici. È ripetibile:
 se c'è già, non rifà nulla.
@@ -84,6 +84,54 @@ Come **smistatore**: menu **Smistamento** → **«Carica un nuovo esposto»** (s
   (link «Aprila») e lo stato dell'analisi, aggiornato da solo: *In coda per il motore*, *In analisi*,
   *Analizzato*, *Analisi non disponibile (codice)*. Le pratiche analizzate compaiono poi in «Da smistare».
 
+## Importazione in blocco di documenti storici
+
+I documenti si importano da una **cartella della macchina montata in sola lettura** come radice `/import` di
+`api` e `worker` (`IMPORT_DIR`; senza, una cartella vuota del repository). Si importa una sua **sottocartella**:
+dal browser non arriva mai un percorso, la pagina sceglie solo tra le sottocartelle elencate dal server.
+Ogni PDF, Word (.doc, .docx) o RTF diventa una **pratica storica** (già chiusa, mai in Smistamento né in Inbox);
+gli altri file si saltano e si contano; un file già presente (stessa impronta) non si importa due volte.
+A lotto analizzato il worker ricalcola i collegamenti tra i documenti (protocollo proprio/richiamato, anno
+dedotto entro 18 mesi, proposte «stesso luogo») e i documenti collegati finiscono nella stessa pratica.
+
+Con i **lotti sintetici** (`docs/collaudo/lotti/lotto1`, `lotto2`) e il finto motore:
+
+```
+IMPORT_DIR=./docs/collaudo/lotti docker compose up -d --build
+```
+
+- **dalla pagina**: `admin` → **Importazioni** → Cartella `lotto1` → (eventualmente «Solo prova») →
+  **Avvia importazione**; la pagina segue il lotto (file esaminati, importati, già presenti, doppioni, saltati
+  per formato, errori, analisi, collegamenti). «Riprendi» per un lotto in errore; «Ricalcola i collegamenti»
+  rifà il ricalcolo su tutto l'archivio;
+- **dal comando** (stessa regola sulle cartelle; scorre il lotto nel suo processo, le analisi le fa il worker):
+
+```
+docker compose exec worker python -m api.importa cartella lotto1 --prova   # solo conteggi
+docker compose exec worker python -m api.importa cartella lotto1           # importa (o riprende un lotto interrotto)
+docker compose exec worker python -m api.importa stato                     # ultimi lotti, conteggi e analisi
+docker compose exec worker python -m api.collega                           # ricalcolo dei collegamenti a mano
+```
+
+Atteso con i lotti sintetici: `lotto1` = 52 documenti in **20** pratiche storiche (una proposta «stesso luogo»
+da confermare); `lotto1` di nuovo = nessun documento né analisi in più; `lotto2` = 5 documenti, **21** pratiche
+(`docs/collaudo/lotti/atteso.json`). Il finto motore non legge i contenuti: per i documenti dei lotti risponde
+con l'**indice per impronta** `docs/collaudo/lotti/finto_motore.json` (montato nel servizio `motore-finto`,
+`MOTORE_FINTO_INDICE`), che riporta gli stessi dati stampati nei PDF. Si rigenerano tutti insieme con
+`scripts/genera-lotto-sintetico.sh`.
+
+Con il **motore vero** e una cartella di documenti (montata sempre in sola lettura, mai nel repository):
+
+```
+IMPORT_DIR=/percorso/della/cartella DEMO=0 MOTORE_URL=http://motore:8080 docker compose up -d
+docker compose exec worker python -m api.importa cartella <sottocartella> --prova
+docker compose exec worker python -m api.importa cartella <sottocartella>
+```
+
+Il motore analizza un documento alla volta (minuti per documento con le scansioni): `python -m api.importa stato`
+o la pagina dicono a che punto è. Un'interruzione non fa danni: rilanciando lo stesso comando (o riavviando il
+worker) il lotto riparte e salta ciò che è già importato. Nel lotto, nella pagina e nel registro solo conteggi.
+
 ## Prove
 
 Ogni suite gira in un **progetto compose separato** (`esposti-prove-<suite>`), con database su tmpfs,
@@ -94,7 +142,7 @@ lanciare anche con lo stack di sviluppo acceso.
 scripts/prove.sh                 # tutte, nell'ordine qui sotto
 scripts/prove.sh backend         # pytest su PostgreSQL (database esposti_test)
 scripts/prove.sh frontend        # tsc (typecheck) + vitest unit (backend simulato)
-scripts/prove.sh live            # vitest: l'app vera contro API + worker + finto via HTTP, dati demo
+scripts/prove.sh live            # vitest: l'app vera contro API + worker + finto via HTTP, dati demo (+ importazione di prova)
 scripts/prove.sh e2e             # Playwright (Chromium vero) contro lo stack completo
 ```
 
@@ -103,7 +151,11 @@ carica dal backoffice un documento per ciascuno dei 9 scenari del finto (lettura
 manoscritto/incerto, formato non supportato, illeggibile, tempo scaduto, instabile, occupato, fuori
 contratto), aspetta che il worker svuoti la coda, controlla nel backoffice testo, scheda, proposta,
 avvisi ed errori, poi smistamento, validazione nella Inbox (temi accettati), percorso a pallini e
-conflitto di versione fra due persone sulla stessa valutazione.
+conflitto di versione fra due persone sulla stessa valutazione. Poi (`storiche-importazione.spec.ts`)
+l'amministratore importa `lotto1` dalla pagina Importazioni (52 documenti, 20 pratiche storiche), lo reimporta
+(nessun documento né analisi in più) e importa `lotto2` (21 pratiche); lo smistatore usa il filtro «Storiche»,
+controlla il percorso a pallini con i protocolli e conferma una proposta «stesso luogo». Nelle prove `api` e
+`worker` montano `docs/collaudo/lotti` come radice delle importazioni.
 
 ### Prova di aggancio con il motore vero
 
@@ -150,8 +202,8 @@ docker compose down -v           # spegne e cancella database e archivio (al pro
 
 ### Ripartire da zero (per esempio per una prova con documenti reali)
 
-Svuota pratiche, documenti con l'archivio, lavori e risultati del motore, valutazioni, temi delle
-pratiche, attività, collegamenti, assegnazioni, cambi di stato, note e **registro delle azioni**, e rimette a
+Svuota pratiche, documenti con l'archivio, lavori e risultati del motore, protocolli e collegamenti dei
+documenti, lotti di importazione, valutazioni, temi delle pratiche, attività, collegamenti, assegnazioni, cambi di stato, note e **registro delle azioni**, e rimette a
 1 la numerazione delle pratiche. **Restano** uffici, utenti (con le password), sessioni, temi, vocabolari e
 tipi di collegamento. Gira **solo con `ESPOSTI_AMBIENTE=sviluppo`** (quello del compose) e senza
 `--conferma` non tocca nulla.

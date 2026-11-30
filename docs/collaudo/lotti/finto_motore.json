@@ -1,0 +1,1441 @@
+{
+ "descrizione": "Indice per impronta sha256 del finto motore (dati sintetici): vedi docs/collaudo/genera_lotti.py",
+ "documenti": {
+  "04e12ca63619988199ccce626e7daf96d71d0313da9f030811462a06fb278524": {
+   "tipo": "riscontro_ats",
+   "data": "2026-01-12",
+   "comune": "Castelrovo",
+   "luogo": "via Garibaldi 30, Castelrovo",
+   "frase_luogo": "in via Garibaldi 30, Castelrovo",
+   "frase_data": "Castelrovo, 12 gennaio 2026",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "di nuovo gatti e rifiuti nel cortile",
+   "protocolli": [
+    {
+     "numero": "0000220",
+     "anno": 2026,
+     "anno_dedotto": false,
+     "data": "2026-01-12",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000220/2026 del 12/01/2026"
+    },
+    {
+     "numero": "0009120",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-12-01",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0009120/2025 del 01/12/2025"
+    }
+   ]
+  },
+  "0925b6138e6300f5ac616ab999e569d72d268aff6339235cae3dc861d47a1535": {
+   "tipo": "esposto",
+   "data": "2025-03-03",
+   "comune": "Borgoverde",
+   "luogo": "via dei Tigli 5, Borgoverde",
+   "frase_luogo": "in via dei Tigli 5, Borgoverde",
+   "frase_data": "Borgoverde, 3 marzo 2025",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "gatti abbandonati in un appartamento sfitto",
+   "protocolli": [
+    {
+     "numero": "0001504",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-03-03",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001504/2025 del 03/03/2025"
+    }
+   ]
+  },
+  "0b09165d7212ea5ad7401a178b68a85810de2204274542c27de18f14aee8d677": {
+   "tipo": "esposto",
+   "data": "2024-01-09",
+   "comune": "Pievalta",
+   "luogo": "via Fontana 14, Pievalta",
+   "frase_luogo": "in via Fontana 14, Pievalta",
+   "frase_data": "Pievalta, 9 gennaio 2024",
+   "tema": "Cani",
+   "frase_tema": "un cane magro e ferito in un giardino",
+   "protocolli": [
+    {
+     "numero": "0000045",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-01-09",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000045/2024 del 09/01/2024"
+    }
+   ]
+  },
+  "0f4470dab150b533d2f0b5823b07825f74fa161d2fe3063ec30232daacf69033": {
+   "tipo": "riscontro_ats",
+   "data": "2023-04-03",
+   "comune": "Borgoverde",
+   "luogo": "cascina Bassa, Borgoverde",
+   "frase_luogo": "in cascina Bassa, Borgoverde",
+   "frase_data": "Borgoverde, 3 aprile 2023",
+   "tema": "Animali da reddito",
+   "frase_tema": "bovini in una stalla con il tetto crollato",
+   "protocolli": [
+    {
+     "numero": "0001601",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-04-03",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001601/2023 del 03/04/2023"
+    },
+    {
+     "numero": "0001212",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-03-06",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0001212/2023 del 06/03/2023"
+    }
+   ]
+  },
+  "10be3d9d207f88c02b22e81cb12c254c9e2a06a024b55c00ac21c4e5eececce7": {
+   "tipo": "esposto",
+   "data": "2025-02-03",
+   "comune": "Castelrovo",
+   "luogo": "via Garibaldi 30, Castelrovo",
+   "frase_luogo": "in via Garibaldi 30, Castelrovo",
+   "frase_data": "Castelrovo, 3 febbraio 2025",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "colonia felina alimentata in modo disordinato, rifiuti nel cortile",
+   "protocolli": [
+    {
+     "numero": "0000900",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-02-03",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000900/2025 del 03/02/2025"
+    }
+   ]
+  },
+  "1697ea9b9d696c4ae815dc6868846ec0f8c393bedc5398e97266b6579fe58d6e": {
+   "tipo": "riscontro_ats",
+   "data": "2024-07-15",
+   "comune": "Pievalta",
+   "luogo": "via del Mulino Vecchio 8, Pievalta",
+   "frase_luogo": "in via del Mulino Vecchio 8, Pievalta",
+   "frase_data": "Pievalta, 15 luglio 2024",
+   "tema": "Cani",
+   "frase_tema": "lo stesso cane del cortile, ora libero sulla strada",
+   "protocolli": [
+    {
+     "numero": "0004310",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-07-15",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0004310/2024 del 15/07/2024"
+    },
+    {
+     "numero": "0004081",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-06-20",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0004081/2024 del 20/06/2024"
+    }
+   ]
+  },
+  "16b382b86081cf37116133a2de5db5109ef72a241c9647f86dc67244e773607f": {
+   "tipo": "integrazione",
+   "data": "2024-02-19",
+   "comune": "Borgoverde",
+   "luogo": "via delle Robinie 12, Borgoverde",
+   "frase_luogo": "in via delle Robinie 12, Borgoverde",
+   "frase_data": "Borgoverde, 19 febbraio 2024",
+   "tema": "Cani",
+   "frase_tema": "cinque cani tenuti in un recinto senza riparo; uno zoppica",
+   "protocolli": [
+    {
+     "numero": "0001288",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-02-19",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001288/2024 del 19/02/2024"
+    },
+    {
+     "numero": "0001101",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-02-05",
+     "ruolo": "richiamato",
+     "frase": "Ad integrazione del mio esposto prot. n. 0001101/2024 del 05/02/2024"
+    }
+   ]
+  },
+  "1b7589b76af520e2b4edb90d373931679832b47243537814f1a27baa2749b73a": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2025-05-14",
+   "comune": "Borgoverde",
+   "luogo": "via del Lavatoio 9, Borgoverde",
+   "frase_luogo": "in via del Lavatoio 9, Borgoverde",
+   "frase_data": "Borgoverde, 14 maggio 2025",
+   "tema": "Cani",
+   "frase_tema": "otto cani in un canile abusivo",
+   "protocolli": [
+    {
+     "numero": "0003150",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-05-14",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0003150/2025 del 14/05/2025"
+    },
+    {
+     "numero": "0002600",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-04-02",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0002600/2025 del 02/04/2025"
+    }
+   ]
+  },
+  "258a13c9365a19aaeb7be9cdf3a6c561f6c13b70a098fc36f5b4b66525666880": {
+   "tipo": "esposto",
+   "data": "2023-01-16",
+   "comune": "Pievalta",
+   "luogo": "località Prato Lungo, Pievalta",
+   "frase_luogo": "in località Prato Lungo, Pievalta",
+   "frase_data": "Pievalta, 16 gennaio 2023",
+   "tema": "Avvelenamenti",
+   "frase_tema": "bocconi avvelenati trovati nel parco",
+   "protocolli": [
+    {
+     "numero": "0001580",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-01-16",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001580/2023 del 16/01/2023"
+    }
+   ]
+  },
+  "2d5dda45ab783303aeaa92db795afdcb8507fae9c2955920cbb852106101f856": {
+   "tipo": "riscontro_ats",
+   "data": "2024-03-18",
+   "comune": "Borgoverde",
+   "luogo": "via delle Robinie 12, Borgoverde",
+   "frase_luogo": "in via delle Robinie 12, Borgoverde",
+   "frase_data": "Borgoverde, 18 marzo 2024",
+   "tema": "Cani",
+   "frase_tema": "cinque cani tenuti in un recinto senza riparo; uno zoppica",
+   "protocolli": [
+    {
+     "numero": "0001622",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-03-18",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001622/2024 del 18/03/2024"
+    },
+    {
+     "numero": "0001101",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-02-05",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0001101/2024 del 05/02/2024"
+    }
+   ]
+  },
+  "34410c56437d9f4548560e813e0bc14196622a7b02c5b3db5a8f7ef2ec263f31": {
+   "tipo": "riscontro_ats",
+   "data": "2023-06-26",
+   "comune": "Pievalta",
+   "luogo": "via del Castagno 21, Pievalta",
+   "frase_luogo": "in via del Castagno 21, Pievalta",
+   "frase_data": "Pievalta, 26 giugno 2023",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "una colonia di circa quindici gatti in un cortile condominiale, alcuni malati",
+   "protocolli": [
+    {
+     "numero": "0003901",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-06-26",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0003901/2023 del 26/06/2023"
+    },
+    {
+     "numero": "0003301",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-05-08",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0003301/2023 del 08/05/2023"
+    }
+   ]
+  },
+  "39def08bc53232cd2745adb16ef8f734655ae2a27dd799c240b0ff8e3bea77c4": {
+   "tipo": "esposto",
+   "data": "2026-02-02",
+   "comune": "Castelrovo",
+   "luogo": "via del Pozzo 11, Castelrovo",
+   "frase_luogo": "in via del Pozzo 11, Castelrovo",
+   "frase_data": "Castelrovo, 2 febbraio 2026",
+   "tema": "Cani",
+   "frase_tema": "un cane chiuso su un balcone al sole",
+   "protocolli": [
+    {
+     "numero": "0001330",
+     "anno": 2026,
+     "anno_dedotto": false,
+     "data": "2026-02-02",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001330/2026 del 02/02/2026"
+    }
+   ]
+  },
+  "4134c6879be14f6efed9c14ea95cebec1b5c2f549f4aec77b14474f414425be7": {
+   "tipo": "riscontro_ats",
+   "data": "2023-11-06",
+   "comune": "Castelrovo",
+   "luogo": "via della Fornace 7, Castelrovo",
+   "frase_luogo": "in via della Fornace 7, Castelrovo",
+   "frase_data": "Castelrovo, 6 novembre 2023",
+   "tema": "Cani",
+   "frase_tema": "un cane alla catena giorno e notte, senza cuccia e senza acqua",
+   "protocolli": [
+    {
+     "numero": "0007655",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-11-06",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0007655/2023 del 06/11/2023"
+    },
+    {
+     "numero": "0007012",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-10-02",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0007012/2023 del 02/10/2023"
+    }
+   ]
+  },
+  "44e8f6cc00c64c18b12660d53c60f1ac89d7ad7f44d5e6244314f5cd3ea6ea45": {
+   "tipo": "esposto",
+   "data": "2025-01-14",
+   "comune": "Borgoverde",
+   "luogo": "strada vicinale dei Pioppi, Borgoverde",
+   "frase_luogo": "in strada vicinale dei Pioppi, Borgoverde",
+   "frase_data": "Borgoverde, 14 gennaio 2025",
+   "tema": "Avvelenamenti",
+   "frase_tema": "esche sospette lungo la strada e due cani morti nell'ultima settimana",
+   "protocolli": [
+    {
+     "numero": "0000412",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-01-14",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000412/2025 del 14/01/2025"
+    }
+   ]
+  },
+  "489bb85d9a9f9be6ab21a3d1c3d7c7c115fd05b2be7381ec3a09d3e07b0928d7": {
+   "tipo": "lettera_avvocato",
+   "data": "2025-01-28",
+   "comune": "Borgoverde",
+   "luogo": "strada vicinale dei Pioppi, Borgoverde",
+   "frase_luogo": "in strada vicinale dei Pioppi, Borgoverde",
+   "frase_data": "Borgoverde, 28 gennaio 2025",
+   "tema": "Avvelenamenti",
+   "frase_tema": "esche sospette lungo la strada e due cani morti nell'ultima settimana",
+   "protocolli": [
+    {
+     "numero": "0000690",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-01-28",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000690/2025 del 28/01/2025"
+    },
+    {
+     "numero": "0000412",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-01-14",
+     "ruolo": "richiamato",
+     "frase": "con riferimento all'esposto prot. n. 0000412/2025 del 14/01/2025"
+    }
+   ]
+  },
+  "492a3ae4b1d74972316e1669b8388e8c015abf9d84201241c4eea3c70f475106": {
+   "tipo": "riscontro_ats",
+   "data": "2024-05-13",
+   "comune": "Castelrovo",
+   "luogo": "via dei Gelsi 3, Castelrovo",
+   "frase_luogo": "in via dei Gelsi 3, Castelrovo",
+   "frase_data": "Castelrovo, 13 maggio 2024",
+   "tema": "Animali da reddito",
+   "frase_tema": "circa 40 galline e 6 oche tenute a ridosso del confine, con escrementi accumulati",
+   "protocolli": [
+    {
+     "numero": "0005601",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-05-13",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0005601/2024 del 13/05/2024"
+    },
+    {
+     "numero": "0005120",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-04-11",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0005120/2024 del 11/04/2024"
+    }
+   ]
+  },
+  "4d11a45d7f87b57d4c00938284abea7f733adc5f74ed673ca2ba1b33430ef14d": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2025-02-03",
+   "comune": "Borgoverde",
+   "luogo": "strada vicinale dei Pioppi, Borgoverde",
+   "frase_luogo": "in strada vicinale dei Pioppi, Borgoverde",
+   "frase_data": "Borgoverde, 3 febbraio 2025",
+   "tema": "Avvelenamenti",
+   "frase_tema": "esche sospette lungo la strada e due cani morti nell'ultima settimana",
+   "protocolli": [
+    {
+     "numero": "0000811",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-02-03",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000811/2025 del 03/02/2025"
+    },
+    {
+     "numero": "0000412",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-01-14",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0000412/2025 del 14/01/2025"
+    }
+   ]
+  },
+  "4e0da1072278a7d4344a634d8043b65a73d60c8de9dd0542896921ce2855d8b0": {
+   "tipo": "riscontro_ats",
+   "data": "2025-02-17",
+   "comune": "Borgoverde",
+   "luogo": "strada vicinale dei Pioppi, Borgoverde",
+   "frase_luogo": "in strada vicinale dei Pioppi, Borgoverde",
+   "frase_data": "Borgoverde, 17 febbraio 2025",
+   "tema": "Avvelenamenti",
+   "frase_tema": "esche sospette lungo la strada e due cani morti nell'ultima settimana",
+   "protocolli": [
+    {
+     "numero": "0001033",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-02-17",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001033/2025 del 17/02/2025"
+    },
+    {
+     "numero": "0000412",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-01-14",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0000412/2025 del 14/01/2025"
+    }
+   ]
+  },
+  "4e63aec548e14f732dfd08953fc3d0370fb0105078ae160a7fadc94de617f9cf": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2025-06-23",
+   "comune": "Pievalta",
+   "luogo": "via dei Mulini 3, Pievalta",
+   "frase_luogo": "in via dei Mulini 3, Pievalta",
+   "frase_data": "Pievalta, 23 giugno 2025",
+   "tema": "Animali da reddito",
+   "frase_tema": "cavalli lasciati senza acqua in un recinto",
+   "protocolli": [
+    {
+     "numero": "0004855",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-06-23",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0004855/2025 del 23/06/2025"
+    },
+    {
+     "numero": "0004700",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-06-09",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0004700/2025 del 09/06/2025"
+    }
+   ]
+  },
+  "504b796310b73e8a1fbc087c24720bc2826b530af844976d8a7351e05e2fea7c": {
+   "tipo": "integrazione",
+   "data": "2023-05-22",
+   "comune": "Pievalta",
+   "luogo": "via del Castagno 21, Pievalta",
+   "frase_luogo": "in via del Castagno 21, Pievalta",
+   "frase_data": "Pievalta, 22 maggio 2023",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "una colonia di circa quindici gatti in un cortile condominiale, alcuni malati",
+   "protocolli": [
+    {
+     "numero": "0003502",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-05-22",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0003502/2023 del 22/05/2023"
+    },
+    {
+     "numero": "0003301",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-05-08",
+     "ruolo": "richiamato",
+     "frase": "Ad integrazione del mio esposto prot. n. 0003301/2023 del 08/05/2023"
+    }
+   ]
+  },
+  "52848f869b8e29959a3b84b44eef3a6b4a91969c723a33afb07a6300012f8dc5": {
+   "tipo": "esposto",
+   "data": "2025-06-09",
+   "comune": "Pievalta",
+   "luogo": "via dei Mulini 3, Pievalta",
+   "frase_luogo": "in via dei Mulini 3, Pievalta",
+   "frase_data": "Pievalta, 9 giugno 2025",
+   "tema": "Animali da reddito",
+   "frase_tema": "cavalli lasciati senza acqua in un recinto",
+   "protocolli": [
+    {
+     "numero": "0004700",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-06-09",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0004700/2025 del 09/06/2025"
+    }
+   ]
+  },
+  "53a37d609597b5af21ab9800118b301a10b26985afd0ba3fa40c1cd4be75c17c": {
+   "tipo": "esposto",
+   "data": "2023-03-06",
+   "comune": "Borgoverde",
+   "luogo": "cascina Bassa, Borgoverde",
+   "frase_luogo": "in cascina Bassa, Borgoverde",
+   "frase_data": "Borgoverde, 6 marzo 2023",
+   "tema": "Animali da reddito",
+   "frase_tema": "bovini in una stalla con il tetto crollato",
+   "protocolli": [
+    {
+     "numero": "0001212",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-03-06",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001212/2023 del 06/03/2023"
+    }
+   ]
+  },
+  "546c545e50ec8bb7c7624318fe6baacdbcf90595c63d4a402de9ba50d6602653": {
+   "tipo": "riscontro_ats",
+   "data": "2025-04-07",
+   "comune": "Borgoverde",
+   "luogo": "via dei Tigli 5, Borgoverde",
+   "frase_luogo": "in via dei Tigli 5, Borgoverde",
+   "frase_data": "Borgoverde, 7 aprile 2025",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "gatti abbandonati in un appartamento sfitto",
+   "protocolli": [
+    {
+     "numero": "0001888",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-04-07",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001888/2025 del 07/04/2025"
+    },
+    {
+     "numero": "0001504",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-03-03",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0001504/2025 del 03/03/2025"
+    }
+   ]
+  },
+  "5a964eaa859458aabf7317e18fdaf9f2fd5ede20504f98d936a0c2a7b02ec3dd": {
+   "tipo": "esposto",
+   "data": "2024-06-03",
+   "comune": "Borgoverde",
+   "luogo": "vicolo del Forno 2, Borgoverde",
+   "frase_luogo": "in vicolo del Forno 2, Borgoverde",
+   "frase_data": "Borgoverde, 3 giugno 2024",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "gatti chiusi in un garage, odori molesti",
+   "protocolli": [
+    {
+     "numero": "0002207",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-06-03",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0002207/2024 del 03/06/2024"
+    }
+   ]
+  },
+  "63bbd6dcc7ee905d5064f454b1f653351c681c2c0a2a40c6c201cd617e5a5ee1": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2024-03-04",
+   "comune": "Borgoverde",
+   "luogo": "via delle Robinie 12, Borgoverde",
+   "frase_luogo": "in via delle Robinie 12, Borgoverde",
+   "frase_data": "Borgoverde, 4 marzo 2024",
+   "tema": "Cani",
+   "frase_tema": "cinque cani tenuti in un recinto senza riparo; uno zoppica",
+   "protocolli": [
+    {
+     "numero": "0001460",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-03-04",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001460/2024 del 04/03/2024"
+    },
+    {
+     "numero": "0001101",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-02-05",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0001101/2024 del 05/02/2024"
+    }
+   ]
+  },
+  "6f12e1c347f407791a16116c00b65fcc70fd668d5366ce84179f0a5f089b50ab": {
+   "tipo": "esposto",
+   "data": "2024-02-05",
+   "comune": "Borgoverde",
+   "luogo": "via delle Robinie 12, Borgoverde",
+   "frase_luogo": "in via delle Robinie 12, Borgoverde",
+   "frase_data": "Borgoverde, 5 febbraio 2024",
+   "tema": "Cani",
+   "frase_tema": "cinque cani tenuti in un recinto senza riparo; uno zoppica",
+   "protocolli": [
+    {
+     "numero": "0001101",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-02-05",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001101/2024 del 05/02/2024"
+    }
+   ]
+  },
+  "7081deb235e3e70ecb6e496d65b9fe483b56f35e8845f17d16954840c48e2958": {
+   "tipo": "esposto",
+   "data": "2024-04-11",
+   "comune": "Castelrovo",
+   "luogo": "via dei Gelsi 3, Castelrovo",
+   "frase_luogo": "in via dei Gelsi 3, Castelrovo",
+   "frase_data": "Castelrovo, 11 aprile 2024",
+   "tema": "Animali da reddito",
+   "frase_tema": "circa 40 galline e 6 oche tenute a ridosso del confine, con escrementi accumulati",
+   "protocolli": [
+    {
+     "numero": "0005120",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-04-11",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0005120/2024 del 11/04/2024"
+    }
+   ]
+  },
+  "7321a2b6ca85c4c0996e245c0edfc8fb710ac96a41c3d1c8dae9acf13cb38825": {
+   "tipo": "riscontro_ats",
+   "data": "2025-05-28",
+   "comune": "Borgoverde",
+   "luogo": "via del Lavatoio 9, Borgoverde",
+   "frase_luogo": "in via del Lavatoio 9, Borgoverde",
+   "frase_data": "Borgoverde, 28 maggio 2025",
+   "tema": "Cani",
+   "frase_tema": "otto cani in un canile abusivo",
+   "protocolli": [
+    {
+     "numero": "0003322",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-05-28",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0003322/2025 del 28/05/2025"
+    },
+    {
+     "numero": "0002600",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-04-02",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0002600/2025 del 02/04/2025"
+    }
+   ]
+  },
+  "807673e4fd91927f91a27a4b1fed208a2f517b964d3af2e91e286a4487235f58": {
+   "tipo": "integrazione",
+   "data": "2023-09-25",
+   "comune": "Castelrovo",
+   "luogo": "cascina Molinetto, Castelrovo",
+   "frase_luogo": "in cascina Molinetto, Castelrovo",
+   "frase_data": "Castelrovo, 25 settembre 2023",
+   "tema": "Animali da reddito",
+   "frase_tema": "liquami dell'allevamento sversati nel fosso",
+   "protocolli": [
+    {
+     "numero": "0002533",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-09-25",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0002533/2023 del 25/09/2023"
+    },
+    {
+     "numero": "0002410",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": null,
+     "ruolo": "richiamato",
+     "frase": "Ad integrazione del mio esposto prot. n. 0002410/2023"
+    }
+   ]
+  },
+  "80934221fa65e00b8c53f26ec1a07a64670734acf495716c106f9b034b3556b5": {
+   "tipo": "esposto",
+   "data": "2025-04-02",
+   "comune": "Borgoverde",
+   "luogo": "via del Lavatoio 9, Borgoverde",
+   "frase_luogo": "in via del Lavatoio 9, Borgoverde",
+   "frase_data": "Borgoverde, 2 aprile 2025",
+   "tema": "Cani",
+   "frase_tema": "otto cani in un canile abusivo",
+   "protocolli": [
+    {
+     "numero": "0002600",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-04-02",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0002600/2025 del 02/04/2025"
+    }
+   ]
+  },
+  "84fa01ec0d87fb30e25f82fd7a9dd503cd2e74fee41f62043116c800becd3cf3": {
+   "tipo": "esposto",
+   "data": "2025-01-08",
+   "comune": "Castelrovo",
+   "luogo": "piazza del Mercato 1, Castelrovo",
+   "frase_luogo": "in piazza del Mercato 1, Castelrovo",
+   "frase_data": "Castelrovo, 8 gennaio 2025",
+   "tema": "Animali da reddito",
+   "frase_tema": "maiali tenuti in un box troppo piccolo",
+   "protocolli": [
+    {
+     "numero": "0000045",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-01-08",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000045/2025 del 08/01/2025"
+    }
+   ]
+  },
+  "880af0b41b45047afa862a891fe1f0713182fd43ddd4e9255f3669712bc538cd": {
+   "tipo": "riscontro_ats",
+   "data": "2025-02-10",
+   "comune": "Castelrovo",
+   "luogo": "piazza del Mercato 1, Castelrovo",
+   "frase_luogo": "in piazza del Mercato 1, Castelrovo",
+   "frase_data": "Castelrovo, 10 febbraio 2025",
+   "tema": "Animali da reddito",
+   "frase_tema": "maiali tenuti in un box troppo piccolo",
+   "protocolli": [
+    {
+     "numero": "0000377",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-02-10",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000377/2025 del 10/02/2025"
+    },
+    {
+     "numero": "0000045",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-01-08",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0000045/2025 del 08/01/2025"
+    }
+   ]
+  },
+  "8ac6a3a03177781e599a9ef123509e45c311ac24ae8a7416c03559daad4fbe5c": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2024-04-29",
+   "comune": "Castelrovo",
+   "luogo": "via dei Gelsi 3, Castelrovo",
+   "frase_luogo": "in via dei Gelsi 3, Castelrovo",
+   "frase_data": "Castelrovo, 29 aprile 2024",
+   "tema": "Animali da reddito",
+   "frase_tema": "circa 40 galline e 6 oche tenute a ridosso del confine, con escrementi accumulati",
+   "protocolli": [
+    {
+     "numero": "0005342",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-04-29",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0005342/2024 del 29/04/2024"
+    },
+    {
+     "numero": "0005120",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-04-11",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0005120/2024 del 11/04/2024"
+    }
+   ]
+  },
+  "8e3593a3f4724c9172dc218d340670a04838a0035e6bca5c3bcbddfd5b4e8f65": {
+   "tipo": "inoltro_per_competenza",
+   "data": "2023-05-10",
+   "comune": "Pievalta",
+   "luogo": "via del Castagno 21, Pievalta",
+   "frase_luogo": "in via del Castagno 21, Pievalta",
+   "frase_data": "Pievalta, 10 maggio 2023",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "una colonia di circa quindici gatti in un cortile condominiale, alcuni malati",
+   "protocolli": [
+    {
+     "numero": "0003355",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-05-10",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0003355/2023 del 10/05/2023"
+    },
+    {
+     "numero": "0003301",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-05-08",
+     "ruolo": "richiamato",
+     "frase": "si inoltra per competenza la segnalazione prot. n. 0003301/2023 del 08/05/2023"
+    }
+   ]
+  },
+  "a2e60ffbfaf521ab15900b09bf844dec74e0f8f171feac1369aaaf4cc8808fcb": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2024-03-20",
+   "comune": "Pievalta",
+   "luogo": "via del Mulino Vecchio 8, Pievalta",
+   "frase_luogo": "in via del Mulino Vecchio 8, Pievalta",
+   "frase_data": "Pievalta, 20 marzo 2024",
+   "tema": "Cani",
+   "frase_tema": "un cane che abbaia tutta la notte in un cortile",
+   "protocolli": [
+    {
+     "numero": "0001990",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-03-20",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001990/2024 del 20/03/2024"
+    },
+    {
+     "numero": "0001777",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-03-01",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0001777/2024 del 01/03/2024"
+    }
+   ]
+  },
+  "a53fa7bfd89a453d19567aa931c45adcf361f130a53bccdaf0871673ec16a0c6": {
+   "tipo": "riscontro_ats",
+   "data": "2024-07-15",
+   "comune": "Borgoverde",
+   "luogo": "vicolo del Forno 2, Borgoverde",
+   "frase_luogo": "in vicolo del Forno 2, Borgoverde",
+   "frase_data": "Borgoverde, 15 luglio 2024",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "gatti chiusi in un garage, odori molesti",
+   "protocolli": [
+    {
+     "numero": "0002950",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-07-15",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0002950/2024 del 15/07/2024"
+    },
+    {
+     "numero": "0002207",
+     "anno": 2024,
+     "anno_dedotto": true,
+     "data": null,
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 2207"
+    }
+   ]
+  },
+  "a74773221048ebb29a626b3ae52b47f05708b4fc3084ae004c74d23f5d7821f1": {
+   "tipo": "esposto",
+   "data": "2024-06-20",
+   "comune": "Pievalta",
+   "luogo": "via del Mulino Vecchio 8, Pievalta",
+   "frase_luogo": "in via del Mulino Vecchio 8, Pievalta",
+   "frase_data": "Pievalta, 20 giugno 2024",
+   "tema": "Cani",
+   "frase_tema": "lo stesso cane del cortile, ora libero sulla strada",
+   "protocolli": [
+    {
+     "numero": "0004081",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-06-20",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0004081/2024 del 20/06/2024"
+    }
+   ]
+  },
+  "a867d957d4ecb5b322f9f7db36d7369d874710239801ec388b7f39b930cb742c": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2023-03-20",
+   "comune": "Borgoverde",
+   "luogo": "cascina Bassa, Borgoverde",
+   "frase_luogo": "in cascina Bassa, Borgoverde",
+   "frase_data": "Borgoverde, 20 marzo 2023",
+   "tema": "Animali da reddito",
+   "frase_tema": "bovini in una stalla con il tetto crollato",
+   "protocolli": [
+    {
+     "numero": "0001440",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-03-20",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001440/2023 del 20/03/2023"
+    },
+    {
+     "numero": "0001212",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-03-06",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0001212/2023 del 06/03/2023"
+    }
+   ]
+  },
+  "ad9932c965826dee4b4bb15df3ad9708fdb8fbc8c78a14937f5f3130015ce189": {
+   "tipo": "integrazione",
+   "data": "2023-06-01",
+   "comune": "Pievalta",
+   "luogo": "via del Castagno 21, Pievalta",
+   "frase_luogo": "in via del Castagno 21, Pievalta",
+   "frase_data": "Pievalta, 1 giugno 2023",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "una colonia di circa quindici gatti in un cortile condominiale, alcuni malati",
+   "protocolli": [
+    {
+     "numero": "0003610",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-06-01",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0003610/2023 del 01/06/2023"
+    },
+    {
+     "numero": "0003301",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-05-08",
+     "ruolo": "richiamato",
+     "frase": "Ad integrazione del mio esposto prot. n. 0003301/2023 del 08/05/2023"
+    }
+   ]
+  },
+  "b72516613caf07e807c5bcd4d0275bdb6025e955f1fe1dae94dc63c0410f5a4e": {
+   "tipo": "esposto",
+   "data": "2024-08-02",
+   "comune": "Pievalta",
+   "luogo": "via San Rocco 40, Pievalta",
+   "frase_luogo": "in via San Rocco 40, Pievalta",
+   "frase_data": "Pievalta, 2 agosto 2024",
+   "tema": "Cani",
+   "frase_tema": "cani lasciati liberi che inseguono i passanti",
+   "protocolli": [
+    {
+     "numero": "0006120",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-08-02",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0006120/2024 del 02/08/2024"
+    }
+   ]
+  },
+  "c361ce29a34d10a47149ac25ce9928691c449dccf4dbc82c208dabdf30c96be6": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2024-08-26",
+   "comune": "Pievalta",
+   "luogo": "via San Rocco 40, Pievalta",
+   "frase_luogo": "in via San Rocco 40, Pievalta",
+   "frase_data": "Pievalta, 26 agosto 2024",
+   "tema": "Cani",
+   "frase_tema": "cani lasciati liberi che inseguono i passanti",
+   "protocolli": [
+    {
+     "numero": "0006475",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-08-26",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0006475/2024 del 26/08/2024"
+    },
+    {
+     "numero": "0006120",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-08-02",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0006120/2024 del 02/08/2024"
+    }
+   ]
+  },
+  "c53af430669ae6d5fb57e6e75066d162aef6dbb59590e2aa4a2fc39e09f33433": {
+   "tipo": "esposto",
+   "data": "2024-03-01",
+   "comune": "Pievalta",
+   "luogo": "via del Mulino Vecchio 8, Pievalta",
+   "frase_luogo": "in via del Mulino Vecchio 8, Pievalta",
+   "frase_data": "Pievalta, 1 marzo 2024",
+   "tema": "Cani",
+   "frase_tema": "un cane che abbaia tutta la notte in un cortile",
+   "protocolli": [
+    {
+     "numero": "0001777",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-03-01",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001777/2024 del 01/03/2024"
+    }
+   ]
+  },
+  "c5d21396c266ee9ad7dee065f631c82f124dae6c79a8bda144af164f8e667a82": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2023-06-12",
+   "comune": "Pievalta",
+   "luogo": "via del Castagno 21, Pievalta",
+   "frase_luogo": "in via del Castagno 21, Pievalta",
+   "frase_data": "Pievalta, 12 giugno 2023",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "una colonia di circa quindici gatti in un cortile condominiale, alcuni malati",
+   "protocolli": [
+    {
+     "numero": "0003777",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-06-12",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0003777/2023 del 12/06/2023"
+    },
+    {
+     "numero": "0003301",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-05-08",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0003301/2023 del 08/05/2023"
+    }
+   ]
+  },
+  "c7039cd9195a5fa9620e2cb1d99d7952116779a4a5cc95fc4cfcef5f02b7aeb7": {
+   "tipo": "esposto",
+   "data": "2024-04-11",
+   "comune": "Castelrovo",
+   "luogo": "via dei Gelsi 3, Castelrovo",
+   "frase_luogo": "in via dei Gelsi 3, Castelrovo",
+   "frase_data": "Castelrovo, 11 aprile 2024",
+   "tema": "Animali da reddito",
+   "frase_tema": "circa 40 galline e 6 oche tenute a ridosso del confine, con escrementi accumulati",
+   "protocolli": [
+    {
+     "numero": "0005120",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-04-11",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0005120/2024 del 11/04/2024"
+    }
+   ]
+  },
+  "c8b45483b8db140681ccc38a08cf9978c68fb5369b926994103b494a076b917c": {
+   "tipo": "integrazione",
+   "data": "2025-02-17",
+   "comune": "Castelrovo",
+   "luogo": "via Garibaldi 30, Castelrovo",
+   "frase_luogo": "in via Garibaldi 30, Castelrovo",
+   "frase_data": "Castelrovo, 17 febbraio 2025",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "colonia felina alimentata in modo disordinato, rifiuti nel cortile",
+   "protocolli": [
+    {
+     "numero": "0001011",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-02-17",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001011/2025 del 17/02/2025"
+    },
+    {
+     "numero": "0000900",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-02-03",
+     "ruolo": "richiamato",
+     "frase": "Ad integrazione del mio esposto prot. n. 0000900/2025 del 03/02/2025"
+    }
+   ]
+  },
+  "c9543dbd435f9cba74ca435361c4f80be4b6d16a714cd2b2bce92bfcd9f9cdb3": {
+   "tipo": "riscontro_ats",
+   "data": "2025-03-10",
+   "comune": "Pievalta",
+   "luogo": "località Prato Lungo, Pievalta",
+   "frase_luogo": "in località Prato Lungo, Pievalta",
+   "frase_data": "Pievalta, 10 marzo 2025",
+   "tema": "Avvelenamenti",
+   "frase_tema": "bocconi avvelenati trovati nel parco",
+   "protocolli": [
+    {
+     "numero": "0002111",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-03-10",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0002111/2025 del 10/03/2025"
+    },
+    {
+     "numero": "0001580",
+     "anno": 2025,
+     "anno_dedotto": true,
+     "data": null,
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 1580"
+    }
+   ]
+  },
+  "ca624cfc63006b16d367db08cbf1b97ac58cc349cf8bbaad4a1b2fc44233ff42": {
+   "tipo": "esposto",
+   "data": "2025-12-01",
+   "comune": "Castelrovo",
+   "luogo": "via Garibaldi 30, Castelrovo",
+   "frase_luogo": "in via Garibaldi 30, Castelrovo",
+   "frase_data": "Castelrovo, 1 dicembre 2025",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "di nuovo gatti e rifiuti nel cortile",
+   "protocolli": [
+    {
+     "numero": "0009120",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-12-01",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0009120/2025 del 01/12/2025"
+    }
+   ]
+  },
+  "cf77698fa0a30691e42bfeca82db0b88539f1260bf1caaf7cc79400edafc34aa": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2025-04-16",
+   "comune": "Borgoverde",
+   "luogo": "via del Lavatoio 9, Borgoverde",
+   "frase_luogo": "in via del Lavatoio 9, Borgoverde",
+   "frase_data": "Borgoverde, 16 aprile 2025",
+   "tema": "Cani",
+   "frase_tema": "otto cani in un canile abusivo",
+   "protocolli": [
+    {
+     "numero": "0002799",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-04-16",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0002799/2025 del 16/04/2025"
+    },
+    {
+     "numero": "0002600",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-04-02",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0002600/2025 del 02/04/2025"
+    }
+   ]
+  },
+  "d9855b2b21502b79d6f516d3401c42f22b6a95dc46e42c05ea73f1a5bfc277f2": {
+   "tipo": "verbale_sopralluogo",
+   "data": "2023-10-20",
+   "comune": "Castelrovo",
+   "luogo": "via della Fornace 7, Castelrovo",
+   "frase_luogo": "in via della Fornace 7, Castelrovo",
+   "frase_data": "Castelrovo, 20 ottobre 2023",
+   "tema": "Cani",
+   "frase_tema": "un cane alla catena giorno e notte, senza cuccia e senza acqua",
+   "protocolli": [
+    {
+     "numero": "0007390",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-10-20",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0007390/2023 del 20/10/2023"
+    },
+    {
+     "numero": "0007012",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-10-02",
+     "ruolo": "richiamato",
+     "frase": "a seguito della segnalazione prot. n. 0007012/2023 del 02/10/2023"
+    }
+   ]
+  },
+  "deae8b98d9ed5e51189db7cf17ee7404fd75ca18d055ab2160fcf24c770428f0": {
+   "tipo": "riscontro_ats",
+   "data": "2025-03-17",
+   "comune": "Castelrovo",
+   "luogo": "via Garibaldi 30, Castelrovo",
+   "frase_luogo": "in via Garibaldi 30, Castelrovo",
+   "frase_data": "Castelrovo, 17 marzo 2025",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "colonia felina alimentata in modo disordinato, rifiuti nel cortile",
+   "protocolli": [
+    {
+     "numero": "0001350",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-03-17",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0001350/2025 del 17/03/2025"
+    },
+    {
+     "numero": "0000900",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-02-03",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0000900/2025 del 03/02/2025"
+    }
+   ]
+  },
+  "e83ec1c2f8b92201d6cf1645fe2e312271bb83023b50abc2e27779d5d79a2e30": {
+   "tipo": "riscontro_ats",
+   "data": "2024-02-12",
+   "comune": "Pievalta",
+   "luogo": "via Fontana 14, Pievalta",
+   "frase_luogo": "in via Fontana 14, Pievalta",
+   "frase_data": "Pievalta, 12 febbraio 2024",
+   "tema": "Cani",
+   "frase_tema": "un cane magro e ferito in un giardino",
+   "protocolli": [
+    {
+     "numero": "0000402",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-02-12",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0000402/2024 del 12/02/2024"
+    },
+    {
+     "numero": "0000045",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-01-09",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0000045/2024 del 09/01/2024"
+    }
+   ]
+  },
+  "eaf3d03b40be76eb96b1b303b24bd4692a8c78402e6c8ccfa9e86780c41d2fb5": {
+   "tipo": "riscontro_ats",
+   "data": "2025-07-07",
+   "comune": "Pievalta",
+   "luogo": "via dei Mulini 3, Pievalta",
+   "frase_luogo": "in via dei Mulini 3, Pievalta",
+   "frase_data": "Pievalta, 7 luglio 2025",
+   "tema": "Animali da reddito",
+   "frase_tema": "cavalli lasciati senza acqua in un recinto",
+   "protocolli": [
+    {
+     "numero": "0005010",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-07-07",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0005010/2025 del 07/07/2025"
+    },
+    {
+     "numero": "0004700",
+     "anno": 2025,
+     "anno_dedotto": false,
+     "data": "2025-06-09",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0004700/2025 del 09/06/2025"
+    }
+   ]
+  },
+  "edb5ac7f5906160af1480bbe1c34a57f427ca83384930d3c5d1503afd186d981": {
+   "tipo": "esposto",
+   "data": "2023-10-02",
+   "comune": "Castelrovo",
+   "luogo": "via della Fornace 7, Castelrovo",
+   "frase_luogo": "in via della Fornace 7, Castelrovo",
+   "frase_data": "Castelrovo, 2 ottobre 2023",
+   "tema": "Cani",
+   "frase_tema": "un cane alla catena giorno e notte, senza cuccia e senza acqua",
+   "protocolli": [
+    {
+     "numero": "0007012",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-10-02",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0007012/2023 del 02/10/2023"
+    }
+   ]
+  },
+  "ef54c0c63833cf3896b58844b49ac02f4142f8cfcbbc48c991236b32ca50de66": {
+   "tipo": "esposto",
+   "data": "2023-09-11",
+   "comune": "Castelrovo",
+   "luogo": "cascina Molinetto, Castelrovo",
+   "frase_luogo": "in cascina Molinetto, Castelrovo",
+   "frase_data": "Castelrovo, 11 settembre 2023",
+   "tema": "Animali da reddito",
+   "frase_tema": "liquami dell'allevamento sversati nel fosso",
+   "protocolli": [
+    {
+     "numero": "0002410",
+     "anno": 2023,
+     "anno_dedotto": true,
+     "data": null,
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0002410"
+    }
+   ]
+  },
+  "f039a72ea5ea42846ca2468ceb2e95720b61979c20d424795e6fb2ac1f7c977d": {
+   "tipo": "riscontro_ats",
+   "data": "2024-09-09",
+   "comune": "Pievalta",
+   "luogo": "via San Rocco 40, Pievalta",
+   "frase_luogo": "in via San Rocco 40, Pievalta",
+   "frase_data": "Pievalta, 9 settembre 2024",
+   "tema": "Cani",
+   "frase_tema": "cani lasciati liberi che inseguono i passanti",
+   "protocolli": [
+    {
+     "numero": "0006690",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-09-09",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0006690/2024 del 09/09/2024"
+    },
+    {
+     "numero": "0006120",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-08-02",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0006120/2024 del 02/08/2024"
+    },
+    {
+     "numero": "0006475",
+     "anno": 2024,
+     "anno_dedotto": false,
+     "data": "2024-08-26",
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0006475/2024 del 26/08/2024"
+    }
+   ]
+  },
+  "f2d6aba839e4f3e67c194bae71f96f4d53d0a40f2786e3bcf49a442cdabe89e4": {
+   "tipo": "esposto",
+   "data": "2023-05-08",
+   "comune": "Pievalta",
+   "luogo": "via del Castagno 21, Pievalta",
+   "frase_luogo": "in via del Castagno 21, Pievalta",
+   "frase_data": "Pievalta, 8 maggio 2023",
+   "tema": "Gatti e colonie feline",
+   "frase_tema": "una colonia di circa quindici gatti in un cortile condominiale, alcuni malati",
+   "protocolli": [
+    {
+     "numero": "0003301",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-05-08",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0003301/2023 del 08/05/2023"
+    }
+   ]
+  },
+  "f6f2504f9aca5267b2e5dad262226e6fb9c5cd10728eb093dbe83d2663234c0d": {
+   "tipo": "riscontro_ats",
+   "data": "2023-10-16",
+   "comune": "Castelrovo",
+   "luogo": "cascina Molinetto, Castelrovo",
+   "frase_luogo": "in cascina Molinetto, Castelrovo",
+   "frase_data": "Castelrovo, 16 ottobre 2023",
+   "tema": "Animali da reddito",
+   "frase_tema": "liquami dell'allevamento sversati nel fosso",
+   "protocolli": [
+    {
+     "numero": "0002790",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": "2023-10-16",
+     "ruolo": "proprio",
+     "frase": "Prot. n. 0002790/2023 del 16/10/2023"
+    },
+    {
+     "numero": "0002410",
+     "anno": 2023,
+     "anno_dedotto": false,
+     "data": null,
+     "ruolo": "richiamato",
+     "frase": "Rif. prot. n. 0002410/2023"
+    }
+   ]
+  }
+ }
+}

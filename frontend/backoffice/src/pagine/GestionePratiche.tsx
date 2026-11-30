@@ -14,6 +14,7 @@ function leggiFiltri(sp: URLSearchParams): FiltriPratiche {
   return {
     testo: sp.get("q") || undefined, stato: sp.get("stato") || undefined, tema: sp.get("tema") || undefined,
     con_valutazione_ats: bool(sp.get("ats")), disaccordo: bool(sp.get("disaccordo")), lettura_incerta: bool(sp.get("incerta")),
+    storiche: bool(sp.get("storiche")),
     page: Number(sp.get("p") ?? 1) || 1, per_page: PER_PAGINA,
   };
 }
@@ -78,7 +79,7 @@ export function GestionePratiche() {
           <button type="submit" className="btn">Cerca</button>
         </div>
         <div className="opzioni">
-          {([["ats", "Con valutazione ATS"], ["disaccordo", "IA e operatore in disaccordo"], ["incerta", "Lettura incerta"]] as const).map(([k, et]) => (
+          {([["ats", "Con valutazione ATS"], ["disaccordo", "IA e operatore in disaccordo"], ["incerta", "Lettura incerta"], ["storiche", "Storiche"]] as const).map(([k, et]) => (
             <label key={k} className="opzione">
               <input type="checkbox" checked={sp.get(k) === "1"} onChange={(e) => imposta({ [k]: e.target.checked ? "1" : null })} />{et}
             </label>
@@ -101,9 +102,9 @@ export function GestionePratiche() {
                   {q.data.items.map((r) => (
                     <tr key={r.id}>
                       <td><Link to={`/pratiche/${r.id}`}>{r.protocollo ?? r.numero}</Link></td>
-                      <td><strong>{r.titolo}</strong><span className="secondaria">{data(r.data_protocollo ?? r.creata_il)}{r.comune ? ` · ${r.comune}` : ""}</span></td>
+                      <td><strong>{r.titolo}</strong>{r.storica && <> <span className="tag neutro">Storica</span></>}<span className="secondaria">{data(r.data_protocollo ?? r.creata_il)}{r.comune ? ` · ${r.comune}` : ""}</span></td>
                       <td>{etichettaTipo(r.tipo)}</td>
-                      <td>{r.temi.length ? r.temi.join(", ") : "—"}</td>
+                      <td>{r.temi.length ? r.temi.join(", ") : r.temi_proposti?.length ? `${r.temi_proposti.join(", ")} (proposto dall'IA)` : "—"}</td>
                       <td><TagStato stato={r.stato} /></td>
                       <td><Esito r={r} /></td>
                       <td>{r.n_collegate ? r.n_collegate : "Nessuna"}</td>

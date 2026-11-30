@@ -52,6 +52,13 @@ Documentazione interattiva su `/docs` quando il server gira.
 | `POST /utenti` | amministrazione |
 | `PATCH /utenti/{utente_id}` | amministrazione |
 | `POST /utenti/{utente_id}/password` | amministrazione |
+| `GET /importazioni` | importazioni (solo amministratore, solo conteggi) |
+| `POST /importazioni` | importazioni |
+| `GET /importazioni/{lotto_id}` | importazioni |
+| `POST /importazioni/{lotto_id}/riprendi` | importazioni |
+| `POST /collegamenti-documenti/ricalcola` | importazioni (amministratore) |
+| `POST /collegamenti-documenti/{collegamento_id}/conferma` | importazioni (smistatore, operatore) |
+| `POST /collegamenti-documenti/{collegamento_id}/rimuovi` | importazioni (smistatore, operatore) |
 | `DELETE /collegamenti/{collegamento_id}` | collegamenti |
 | `GET /pratiche/ricerca-rapida` | collegamenti |
 | `GET /pratiche/{pratica_id}/collegamenti` | collegamenti |
@@ -184,3 +191,21 @@ Decise il 2026-10-21 (le prime tre dal coordinatore, le altre su raccomandazione
 - Solo lo smistatore crea pratiche; smistatore e operatore (sulle proprie) aggiungono documenti e rilanciano.
 - La demo (`python -m api.demo`) analizza i suoi file sintetici sempre con il finto nello stesso processo,
   anche quando `ESPOSTI_MOTORE_URL` punta al motore vero.
+
+Decise il 2026-11-30 (Agente A; motivi in [docs/diario.md](../../docs/diario.md)):
+
+- **Importazione in blocco** (`python -m api.importa`, pagina Amministrazione → Importazioni): sottocartella
+  della radice `ESPOSTI_IMPORT_RADICE` (sola lettura), un lotto alla volta, lo scorre il worker (o il comando);
+  ripresa e deduplica per `sha256`; solo conteggi. Ogni file è una **pratica storica** (`importazione_storica`):
+  a fine analisi `CHIUSA`, mai in Smistamento né in Inbox, non si riapre; lo smistatore può attribuirla a un
+  ufficio (resta chiusa).
+- **Collegamenti tra documenti** (`collegamenti_documenti.py`, migrazione `0008`): protocollo richiamato =
+  proprio (o stesso proprio), anno dedotto entro 18 mesi, proposte «stesso luogo» entro 6 mesi. Le pratiche
+  sono i gruppi collegati; si uniscono solo le storiche (resta quella dell'esposto più vecchio, le altre
+  `unita_in_id`); confermati e rimossi da una persona non si toccano. Ricalcolo a fine lotto, a mano
+  (`python -m api.collega`) e dopo una conferma; dopo l'analisi di un caricamento a mano solo i collegamenti
+  di quel documento. Il collegamento «stesso protocollo» tra pratiche resta (compatibilità).
+- **Doppioni**: un file già presente (stessa impronta) non si carica: `409 documento_gia_presente` con la pratica
+  che lo contiene.
+- **Contratto 1.3**: si salvano i protocolli di ogni documento (`protocollo_documento`); `pratica.protocollo` è
+  il protocollo proprio; con un risultato 1.2 i protocolli si ricavano da `protocollo`.

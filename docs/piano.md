@@ -107,7 +107,7 @@ valori nel [contratto, sezione 4](contratto_motore.md#4-vocabolari)):
 | Esito | singola | Accolto, Archiviato, Da approfondire, Altro, Invio Modulo |
 | Urgenza | singola | Bassa, Normale, Alta, Immediata |
 | Azione | multipla | Sopralluogo, Sopralluogo congiunto, Contatto segnalante, Richiesta integrazione, Trasmissione ad altro ente |
-| Tipo documento | singola | esposto, inoltro per competenza, richiesta ente, riscontro ATS, **lettera avvocato**, integrazione, altro |
+| Tipo documento | singola | esposto, inoltro per competenza, richiesta ente, riscontro ATS, **lettera avvocato**, integrazione, **verbale di sopralluogo** (contratto 1.3), altro |
 
 **Conversione dell'ambito** (storico → attuale): Veterinario → Medicina
 Veterinaria; Igiene pubblica → Igiene pubblica; Disturbo/rumori →
@@ -137,12 +137,13 @@ suggerire.
 | tipo | text | `tipo_documento` del documento principale (esposto, richiesta ente, riscontro ATS…) |
 | titolo | text | breve, modificabile (es. "Pollaio a ridosso del confine") |
 | comune | text, null | |
-| canale | enum `caricamento_manuale`, `import_cartella` (poi `pec`, `protocollo`) | |
+| canale | enum `caricamento_manuale`, `import_cartella`, `importazione_storica` (poi `pec`, `protocollo`) | `importazione_storica` = **pratica storica** (importazione in blocco, sezione 5.2): nasce `IN_ANALISI`, a fine analisi va in `CHIUSA`, non passa mai da Smistamento né da Inbox |
 | stato | enum (sezione 2) | |
 | ufficio_id | uuid → ufficio, null | **determina la visibilità per gli operatori** |
 | documento_principale_id | uuid → documento, null | il suo risultato è la proposta della pratica |
 | creata_il, aggiornata_il | timestamptz | |
 | versione | int | blocco ottimistico (`409` se cambiata nel frattempo) |
+| unita_in_id | uuid → pratica, null | pratica **svuotata** dal ricalcolo dei collegamenti (3.7 bis): i suoi documenti sono passati a quella indicata; resta tracciata, apribile per id, nascosta dagli elenchi |
 
 **documento**
 | campo | tipo | note |
@@ -160,6 +161,11 @@ suggerire.
 | caricato_da | uuid → utente, null | |
 | caricato_il | timestamptz | |
 | sostituito_da | uuid → documento, null | i documenti non si cancellano |
+| importazione_id | uuid → importazione, null | il lotto che l'ha importato (null = caricamento a mano) |
+
+L'impronta `sha256` è indicizzata e vale come **deduplica**: un file identico a un documento già presente non
+diventa un secondo documento né una seconda analisi (importazione: «già presente»; caricamento a mano: `409`
+con la pratica che lo contiene).
 
 ### 3.4 Motore
 
@@ -187,6 +193,11 @@ Un lavoro = un documento. Il worker ne elabora **uno alla volta**
 
 Il **testo per pagina non sta nel database**: sta in archivio accanto al
 documento (`<id_documento>.testo.json`).
+
+**protocollo_documento** (contratto 1.3, `protocolli`): id, documento_id, risultato_id, numero (7 cifre),
+anno (null), anno_dedotto, data (null), ruolo (`proprio` / `richiamato`), fonte (`testo` / `nome_file`), frase,
+pagina. L'ultimo risultato di un documento sostituisce i protocolli precedenti. Con un risultato 1.2 si
+ricava un solo protocollo da `protocollo` (contratto 3.5).
 
 ### 3.5 Valutazione e temi della pratica
 
@@ -246,9 +257,38 @@ simmetrico), manuale. Es. `DUPLICATO`, `INTEGRAZIONE`, `SEGUITO`, `CORRELATA`,
 **collegamento** (solo manuali): pratica_da_id, pratica_a_id, tipo_id, nota,
 creato_da/il, rimosso_da/il (rimozione logica).
 
-I collegamenti **per stesso protocollo** non si salvano: si calcolano a ogni
-lettura. Se la pratica collegata è di un altro ufficio, l'operatore ne vede
-solo **numero, ufficio e stato**.
+I collegamenti **per stesso protocollo** della pratica (campo `pratica.protocollo`, numero + anno) non si
+salvano: si calcolano a ogni lettura (restano per compatibilità: valgono anche per i protocolli scritti a mano
+e per le pratiche senza documenti analizzati). Se la pratica collegata è di un altro ufficio, l'operatore ne
+vede solo **numero, ufficio e stato**.
+
+### 3.7 bis Collegamenti tra documenti; le pratiche come gruppi
+
+**collegamento_documento**: id, documento_a_id < documento_b_id (coppia ordinata), tipo, stato, motivo,
+creato_il, creato_da (null = ricalcolo), deciso_da, deciso_il. Unico per (a, b, tipo).
+
+| Tipo | Regola | Stato iniziale |
+|---|---|---|
+| `protocollo` | il protocollo **richiamato** da un documento è il **proprio** di un altro (numero e anno, entrambi certi), o due documenti hanno lo stesso proprio | `automatico` |
+| `protocollo_anno_dedotto` | stesso numero, anno mancante o dedotto su almeno un lato, date dei due documenti entro **18 mesi** («automatico controllato») | `automatico` |
+| `stesso_luogo` | stesso comune e stesso indirizzo (`scheda.luogo`, normalizzati: maiuscole, accenti, «v.»/«p.zza», «n.», comune in coda), date entro **6 mesi**, nessun protocollo in comune, documenti di gruppi diversi | `proposto` |
+
+- Stati: `automatico` e `proposto` li scrive il ricalcolo; `confermato` e `rimosso` sono decisioni di una
+  persona (smistatore od operatore sulle pratiche che vede) e **il ricalcolo non li cambia mai**. Un
+  automatico o proposto non più sostenuto dai dati si toglie.
+- **Le pratiche sono i gruppi di documenti collegati** (automatici + confermati). Il ricalcolo **unisce i
+  documenti solo tra pratiche storiche**: resta la pratica dell'**esposto più vecchio** (senza esposti, quella
+  del documento più vecchio); le altre restano con `unita_in_id`, senza documenti, nascoste dagli elenchi
+  (apribili per id: dicono dove sono finiti i documenti). Se nel gruppo c'è una **pratica viva**, il
+  collegamento si vede ma i documenti **non si spostano** (non si disturba il lavoro in corso).
+- Quando: su tutto l'archivio alla fine di ogni lotto di importazione (analisi del lotto concluse), a mano
+  (`python -m api.collega`, pulsante in Amministrazione → Importazioni) e dopo la conferma di una persona;
+  dopo l'analisi di un documento caricato a mano si aggiornano solo i suoi collegamenti (senza unire nulla).
+- Idempotente; un solo ricalcolo alla volta (lock del database); 500 documenti in pochi secondi. Ogni ricalcolo
+  scrive nel registro `collegamenti.ricalcola` (motivo, conteggi, id e tipi dei collegamenti nuovi, unioni) e,
+  per ogni unione, `pratica.unisci` / `pratica.svuota`: mai protocolli, nomi di file o testo.
+- In lettura (`GET /pratiche/{id}/collegamenti`) i collegamenti tra documenti compaiono come collegamenti tra
+  pratiche (`livello: documento`, con `stato`), una volta per pratica e tipo.
 
 ### 3.8 Percorso della pratica
 
@@ -257,13 +297,14 @@ valutazione, attività e collegamenti. Passi, in ordine:
 
 | Passo | Da dove | Quando è "atteso" |
 |---|---|---|
-| Esposto | documento di tipo `esposto` | — |
+| Esposto | documento di tipo `esposto`, con il suo **protocollo proprio** e la data | pratica storica senza esposto: «Esposto non presente in archivio» (con i protocolli richiamati) |
 | Inoltro | documento `inoltro_per_competenza` / `richiesta_ente` | non mostrato se assente |
 | Proposta dell'IA | risultato del documento principale | durante `IN_ANALISI` (in corso) |
 | Smistamento | prima assegnazione (e riassegnazioni) | finché `DA_SMISTARE` |
 | Validazione | valutazione compilata | finché `DA_VALIDARE` |
 | Azioni | una voce per `attivita` | prevista = atteso, in corso, conclusa |
-| Riscontro | pratica collegata di tipo `riscontro_ats` con stesso protocollo | **atteso** finché non arriva |
+| Verbale di sopralluogo | documento `verbale_sopralluogo` della pratica o di una pratica collegata, con protocollo e data | non mostrato se assente |
+| Riscontro | documento `riscontro_ats` della pratica (con protocollo e data) o pratica collegata di tipo `riscontro_ats` (stesso protocollo, collegamento tra documenti, manuale) | **atteso** finché non arriva (per le storiche anche se chiuse) |
 
 Ogni passo: data, titolo, testo breve, eventuale link al documento e pagina,
 stato `concluso` / `in_corso` / `atteso` (pallino pieno, contornato,
@@ -271,9 +312,11 @@ tratteggiato, come nel mockup).
 
 ### 3.9 Importazioni e registro
 
-**importazione**: id, tipo (`cartella`, `valutazioni_ats`), avviata_da,
-avviata_il, conclusa_il, **conteggi** (jsonb), esito. Mai nomi di file,
-protocolli o contenuti: solo numeri.
+**importazione** (un lotto): id, tipo (`cartella`, `valutazioni_ats`), cartella (relativa alla radice),
+prova, stato (`in_coda`, `in_corso`, `in_analisi`, `concluso`, `errore`), avviata_da (null = comando),
+avviata_il, iniziata_il, conclusa_il, aggiornata_il, **conteggi** (jsonb: file totali ed esaminati, importati,
+già presenti, doppioni nel lotto, saltati per estensione, errori per tipo; a fine lotto analisi e
+collegamenti), esito (codice). Mai nomi di file, protocolli o contenuti: solo numeri.
 
 **registro_azioni** (solo inserimento; niente UPDATE/DELETE nemmeno per
 l'utente applicativo): id bigserial, quando, utente_id (null = sistema),
@@ -325,16 +368,34 @@ Lo smistatore crea una pratica dalla schermata Smistamento caricando uno o
 più documenti (e il protocollo, se noto).
 
 ### 5.2 Importazione in blocco da cartella
-Comando eseguito sulla macchina (comando, non pagina web, così nessun
-percorso arriva dal browser):
+
+La **radice** è fissa, da configurazione (`ESPOSTI_IMPORT_RADICE`, in Docker `/import`), montata **in sola
+lettura** (`IMPORT_DIR`). Si importa una sua **sottocartella**, dal comando o dalla pagina
+Amministrazione → Importazioni. **Nessun percorso libero arriva dal browser**: la pagina sceglie solo tra le
+sottocartelle elencate dal server; niente percorsi assoluti, `..`, cartelle nascoste o link simbolici (né nel
+percorso né tra i file, che si ignorano).
 
 ```
-python -m api.importa cartella <percorso> [--prova]
+python -m api.importa cartella <sottocartella> [--prova]
+python -m api.importa stato
 ```
 
-Ogni file diventa un documento; i file con lo stesso protocollo nel nome
-finiscono nella stessa pratica *(da confermare: regola di raggruppamento)*.
-Doppioni riconosciuti per `sha256`. `--prova` mostra solo i conteggi.
+- Un **lotto** scorre i file uno alla volta (anche nelle sottocartelle). PDF, Word (.doc, .docx) e RTF
+  diventano ciascuno una **pratica storica** con un documento, in coda per il motore (sempre un documento alla
+  volta); gli altri formati si saltano e si contano per estensione; file vuoti o troppo grandi sono errori
+  contati.
+- **Deduplica** per `sha256`: un file già presente (anche caricato a mano) non crea documento né analisi.
+- **Ripresa**: un lotto interrotto (processo fermato) lo riprende il worker; uno in errore (cartella non
+  disponibile) si riprende dalla pagina o rilanciando il comando sulla stessa cartella. Riparte da capo: la
+  deduplica salta ciò che è già entrato, i conteggi si rifanno.
+- Il lavoro lungo non blocca l'API: la pagina crea il lotto, lo scorre il **worker** tra un lavoro e l'altro
+  (oppure il comando, nel suo processo; un lotto alla volta, lock del database).
+- Quando le analisi del lotto sono concluse il worker **ricalcola i collegamenti** su tutto l'archivio
+  (3.7 bis): i documenti collegati finiscono nella stessa pratica storica. Poi il lotto è «concluso».
+- `--prova` (o «Solo prova»): solo conteggi, nessun documento.
+- In uscita, nel lotto e nel registro **solo conteggi**.
+
+Lotti sintetici per le prove: `docs/collaudo/lotti/` (`scripts/genera-lotto-sintetico.sh`).
 
 ### 5.3 Valutazioni già fatte da ATS
 Esiste un **CSV reale** con le valutazioni già compilate. **Non va mai aperto
@@ -391,6 +452,8 @@ Filtri conseguenti in Gestione pratiche: **con valutazione ATS**
 |---|---|---|---|
 | Home, Fascicoli, Gestione pratiche | tutte le pratiche | solo `ufficio_id` = proprio | **no** |
 | Smistamento (elenco `DA_SMISTARE`, assegna/riassegna) | sì | — | — |
+| Pratiche storiche (Gestione pratiche, Fascicoli, percorso, collegamenti) | tutte; le attribuisce a un ufficio (restano chiuse) | solo quelle attribuite al proprio ufficio | — |
+| Confermare o rimuovere un collegamento tra documenti | sì | conferma: tra pratiche che vede entrambe; rimozione: se ne vede una | — |
 | Creare pratica, caricare documenti | sì | sulle proprie (aggiunta documenti) | — |
 | Inbox: validare, confermare temi | sì | sulle proprie | — |
 | Restituire allo smistamento | — | sulle proprie, con motivo | — |
@@ -399,6 +462,7 @@ Filtri conseguenti in Gestione pratiche: **con valutazione ATS**
 | Vedere pratica collegata di altro ufficio | tutta | solo numero, ufficio, stato | — |
 | Rilanciare il motore su un documento | sì | sulle proprie | — |
 | Uffici e utenti | — | — | sì |
+| Importazioni (pagina Amministrazione → Importazioni: solo conteggi; ricalcolo dei collegamenti) | — | — | sì |
 | Importazioni (comandi sulla macchina) | — | — | — (chi ha accesso alla macchina) |
 
 L'amministratore **non vede le pratiche** né il loro registro. Temi,
@@ -442,8 +506,8 @@ Ruoli: **S** smistatore, **O** operatore, **A** amministratore.
 ### Pratiche
 | Metodo | Percorso | Ruolo | Note |
 |---|---|---|---|
-| GET | `/pratiche` | S, O | filtri: testo (protocollo, comune, titolo), stato, tema, tipo, `con_valutazione_ats`, `disaccordo`, `lettura_incerta`, date |
-| POST | `/pratiche` | S | multipart con documenti; accoda il motore |
+| GET | `/pratiche` | S, O | filtri: testo (protocollo, comune, titolo), stato, tema, tipo, `con_valutazione_ats`, `disaccordo`, `lettura_incerta`, `storiche`, date; senza le pratiche svuotate |
+| POST | `/pratiche` | S | multipart con documenti; accoda il motore; un file già presente (stessa impronta) → `409` `documento_gia_presente` con la pratica che lo contiene (per chi non la vede: solo numero, ufficio, stato) |
 | GET | `/pratiche/{id}` | S, O | dati, proposta, avviso, temi, valutazione |
 | PATCH | `/pratiche/{id}` | S, O | titolo, protocollo, comune, documento principale |
 | GET | `/pratiche/{id}/percorso` | S, O | passi calcolati (sezione 3.8) |
@@ -474,6 +538,8 @@ Ruoli: **S** smistatore, **O** operatore, **A** amministratore.
 | POST | `/pratiche/{id}/collegamenti` | S, O | `{pratica_id, tipo_id, nota}` |
 | DELETE | `/collegamenti/{id}` | S, O | rimozione logica |
 | GET | `/pratiche/ricerca-rapida?q=` | S, O | per scegliere la pratica da collegare |
+| POST | `/collegamenti-documenti/{id}/conferma` | S, O | la persona conferma (entrambe le pratiche visibili); segue il ricalcolo, che unisce le storiche |
+| POST | `/collegamenti-documenti/{id}/rimuovi` | S, O | la persona esclude; il ricalcolo non lo ricrea; i documenti già uniti non si spostano |
 
 ### Configurazione e amministrazione
 | Metodo | Percorso | Ruolo | Note |
@@ -482,6 +548,11 @@ Ruoli: **S** smistatore, **O** operatore, **A** amministratore.
 | POST, PATCH | `/uffici`, `/uffici/{id}` | A | |
 | GET, POST, PATCH | `/utenti`, `/utenti/{id}` | A | ruolo, ufficio, attivazione |
 | POST | `/utenti/{id}/password` | A | reimpostazione |
+| GET | `/importazioni` | A | radice configurata, sottocartelle importabili (con numero di file), ultimi lotti con conteggi e analisi |
+| POST | `/importazioni` | A | `{cartella, prova}`: solo una cartella elencata dal server → `202`, il lotto lo scorre il worker |
+| GET | `/importazioni/{id}` | A | un lotto (conteggi, analisi dal vivo) |
+| POST | `/importazioni/{id}/riprendi` | A | un lotto in errore torna in coda |
+| POST | `/collegamenti-documenti/ricalcola` | A | ricalcolo a mano su tutto l'archivio: solo conteggi |
 | GET | `/salute` | pubblico | database, archivio, coda, motore |
 
 ---
@@ -517,15 +588,17 @@ vede solo *Uffici* e *Utenti*. In basso nome e ruolo dell'utente.
    **percorso della pratica** selezionata a pallini e linee.
 5. **Gestione pratiche** — `mockups/pratiche`: ricerca piatta (protocollo,
    comune o parole; stato; fascicolo; *con valutazione ATS*, *IA e operatore
-   in disaccordo*, *lettura incerta*), tabella con protocollo, pratica, tipo,
-   fascicolo, stato, esito (con nota di disaccordo), collegate.
+   in disaccordo*, *lettura incerta*, *Storiche*), tabella con protocollo, pratica (etichetta «Storica»), tipo,
+   fascicolo (per le storiche anche il tema proposto dall'IA), stato, esito (con nota di disaccordo), collegate.
 6. **Dettaglio pratica** — pagina raggiungibile da tutte le schermate:
    documenti e testo estratto per pagina (con modalità di acquisizione),
    scheda con frasi, proposta, valutazione, temi, **percorso**, note,
    attività, collegamenti, registro.
 7. **Smistamento** (solo smistatore) — pratiche `DA_SMISTARE` con ufficio
    suggerito e motivo; assegna/riassegna; nuova pratica con caricamento.
-8. **Amministrazione** — Uffici, Utenti.
+8. **Amministrazione** — Uffici, Utenti, **Importazioni** (scelta della cartella tra quelle della radice,
+   «Solo prova», lotti con avanzamento, conteggi, analisi e collegamenti, «Riprendi» per un lotto in errore,
+   «Ricalcola i collegamenti»; solo conteggi, mai pratiche).
 
 ---
 
@@ -562,10 +635,10 @@ in `dev`, test verdi prima del merge; `master` solo a fasi stabili.
    motore): pacchetto condiviso o chiamata del motore (sezione 5.3).
 2. **Formato del CSV**: separatore, codifica, formato delle date, valori di
    `Compilato` (le celle multiple le scompone la logica del motore).
-3. **Raggruppamento** nell'importazione da cartella: come capire quali file
-   formano una stessa pratica.
-4. **Stato** delle pratiche storiche abbinate dall'importazione ATS: restano
-   nello stato attuale o vanno in `CHIUSA`?
+3. ~~**Raggruppamento** nell'importazione da cartella~~: deciso il 30/11/2026, le pratiche sono i gruppi di
+   documenti collegati per protocollo (3.7 bis); restano da tarare sul campo le finestre (18 e 6 mesi).
+4. **Stato** delle pratiche storiche abbinate dall'importazione ATS: quelle dell'importazione da cartella vanno
+   in `CHIUSA` (30/11/2026); per l'importazione delle valutazioni ATS resta da decidere.
 5. **Ricerca nel testo estratto**: il testo sta in SharePoint; se serve la
    ricerca "per parole" anche nel contenuto, va deciso un indice.
 6. **Struttura di SharePoint**: siti, raccolte, cartelle, permessi.

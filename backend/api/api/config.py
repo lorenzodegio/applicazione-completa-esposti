@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # sopra il tempo massimo del motore vero (tempo_max_s = 1800): è il motore a dichiarare tempo_scaduto
     motore_timeout_secondi: float = 2100.0
     motore_intervallo_secondi: float = 2.0
+    # importazione in blocco: radice fissa (montata in sola lettura); dal browser si sceglie solo una sua
+    # sottocartella, mai un percorso libero. Vuota = importazione non configurata.
+    import_radice: str = ""
 
 
 @lru_cache

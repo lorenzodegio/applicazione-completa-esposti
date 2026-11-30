@@ -1,0 +1,92 @@
+{
+  "versione_contratto": "1.3",
+  "versione_motore": "finto-1.0.0",
+  "documento": {
+    "id": "{{documento_id}}",
+    "sha256": "{{sha256}}"
+  },
+  "tipo_documento": {
+    "valore": "riscontro_ats",
+    "motivo": "Lettera di ATS che risponde a una segnalazione indicata solo con il numero di protocollo."
+  },
+  "protocollo": {
+    "numero": "0002210",
+    "data": null,
+    "frase": "Prot. n. 0002210",
+    "pagina": 1
+  },
+  "protocolli": [
+    {
+      "numero": "0002210",
+      "anno": 2026,
+      "anno_dedotto": true,
+      "data": null,
+      "ruolo": "proprio",
+      "fonte": "testo",
+      "frase": "Prot. n. 0002210",
+      "pagina": 1
+    },
+    {
+      "numero": "0009031",
+      "anno": 2026,
+      "anno_dedotto": true,
+      "data": null,
+      "ruolo": "richiamato",
+      "fonte": "testo",
+      "frase": "in riscontro alla vs. nota prot. n. 9031",
+      "pagina": 1
+    }
+  ],
+  "da_cache": false,
+  "pagine": [
+    {
+      "numero": 1,
+      "acquisizione": "testo_nativo",
+      "lettura_incerta": false,
+      "motivo_incertezza": null,
+      "testo": "Prot. n. 0002210\nPievalta, 3 febbraio 2026\nOggetto: cane libero in via del Mulino Vecchio 8\nIn riscontro alla vs. nota prot. n. 9031 si comunica che il proprietario è stato richiamato all'obbligo di custodia."
+    }
+  ],
+  "lettura_incerta": false,
+  "scheda": {
+    "data_doc": {
+      "valore": "2026-02-03",
+      "frase": "Pievalta, 3 febbraio 2026",
+      "pagina": 1
+    },
+    "comune": {
+      "valore": "Pievalta",
+      "frase": "Pievalta, 3 febbraio 2026",
+      "pagina": 1
+    },
+    "luogo": {
+      "valore": "via del Mulino Vecchio 8, Pievalta",
+      "frase": "cane libero in via del Mulino Vecchio 8",
+      "pagina": 1
+    },
+    "ambito": [],
+    "ambito_altro": null,
+    "problematica": [],
+    "problematica_altro": null,
+    "elementi": [],
+    "elementi_altro": null
+  },
+  "proposta": {
+    "esito": "Accolto",
+    "urgenza": "Bassa",
+    "azione": [],
+    "motivo": "È la risposta di ATS a una segnalazione già trattata: nessuna nuova azione.",
+    "domanda_decisiva": "Il documento è una risposta di ATS a un esposto esistente?",
+    "da_verificare_sull_originale": [
+      "Anno del protocollo richiamato (non scritto: dedotto dalla data)"
+    ]
+  },
+  "temi": [
+    {
+      "valore": "Cani",
+      "motivo": "Cane lasciato libero dal proprietario.",
+      "frase": "cane libero",
+      "pagina": 1
+    }
+  ]
+}

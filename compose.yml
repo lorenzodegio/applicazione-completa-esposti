@@ -16,12 +16,15 @@ x-backend-env: &backend-env
   ESPOSTI_DIR_TEMPORANEA: /tmp/esposti-lavoro
   ESPOSTI_MOTORE_URL: ${MOTORE_URL:-http://motore-finto:8080}
   ESPOSTI_DEMO: ${DEMO:-1}                # 0 = all'avvio non crea la demo (prove con documenti reali, docs/avvio.md)
+  ESPOSTI_IMPORT_RADICE: /import           # importazione in blocco: si sceglie solo una sottocartella di qui
 
 x-backend: &backend
   build: ./backend
   image: esposti-backend:dev
   environment: *backend-env
-  volumes: [ "archivio:/dati" ]
+  # IMPORT_DIR: cartella dei documenti da importare in blocco, SEMPRE in sola lettura (default: una cartella vuota;
+  # per i lotti sintetici IMPORT_DIR=./docs/collaudo/lotti). Vedi docs/avvio.md.
+  volumes: [ "archivio:/dati", "${IMPORT_DIR:-./docker/import-vuota}:/import:ro" ]
   depends_on:
     db: { condition: service_healthy }
 
@@ -65,7 +68,9 @@ services:
     build: ./backend
     image: esposti-backend:dev
     command: ["python", "-m", "motore.finto"]   # in ascolto su 0.0.0.0:8080
-    environment: { MOTORE_FINTO_HOST: 0.0.0.0, MOTORE_FINTO_PORTA: "8080" }
+    # indice per impronta dei lotti sintetici (docs/collaudo/lotti): il finto risponde con i loro protocolli
+    environment: { MOTORE_FINTO_HOST: 0.0.0.0, MOTORE_FINTO_PORTA: "8080", MOTORE_FINTO_INDICE: /lotti-sintetici/finto_motore.json }
+    volumes: [ "./docs/collaudo/lotti:/lotti-sintetici:ro" ]
 
   backoffice:
     build: ./frontend/backoffice

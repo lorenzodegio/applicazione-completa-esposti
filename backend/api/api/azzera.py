@@ -1,9 +1,9 @@
 """Ripartire da zero: python -m api.azzera [--conferma]
 
-Svuota pratiche, documenti (con l'archivio), lavori e risultati del motore, valutazioni, temi
-delle pratiche, attività, collegamenti, assegnazioni, cambi di stato, note e registro delle
-azioni; rimette a 1 la numerazione delle pratiche. Restano: uffici, utenti, sessioni, temi,
-vocabolari e tipi di collegamento.
+Svuota pratiche, documenti (con l'archivio), lavori e risultati del motore, protocolli e collegamenti
+dei documenti, lotti di importazione, valutazioni, temi delle pratiche, attività, collegamenti,
+assegnazioni, cambi di stato, note e registro delle azioni; rimette a 1 la numerazione delle
+pratiche. Restano: uffici, utenti, sessioni, temi, vocabolari e tipi di collegamento.
 
 Senza --conferma mostra solo i conteggi e non tocca nulla. Solo con ESPOSTI_AMBIENTE=sviluppo.
 Il registro è di sola aggiunta: i suoi trigger si disattivano e riattivano nella stessa transazione
@@ -21,7 +21,8 @@ from .registro import registra
 
 # Tutte le tabelle legate alle pratiche (uno solo TRUNCATE: si riferiscono l'una all'altra).
 TABELLE = ["registro_azioni", "nota_interna", "cambio_stato", "assegnazione", "collegamento", "attivita",
-           "pratica_tema", "valutazione", "risultato_motore", "lavoro_motore", "documento", "pratica"]
+           "pratica_tema", "valutazione", "collegamento_documento", "protocollo_documento", "risultato_motore",
+           "lavoro_motore", "documento", "pratica", "importazione"]
 RESTANO = ["ufficio", "utente", "sessione", "tema", "voce_vocabolario", "tipo_collegamento"]
 TRIGGER_REGISTRO = ["registro_azioni_no_truncate", "registro_azioni_no_modifiche"]
 

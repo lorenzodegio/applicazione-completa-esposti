@@ -55,21 +55,32 @@ function Contenuto({ p }: { p: PraticaDettaglio }) {
       <Intestazione
         titolo={p.titolo}
         briciole={<><Link to="/pratiche">Gestione pratiche</Link> / {p.protocollo ?? p.numero}{p.comune ? ` · ${p.comune}` : ""}</>}
-        sotto={<span className="riga"><TagStato stato={p.stato} /><span>{p.ufficio ? `Ufficio: ${p.ufficio.nome}` : "Non ancora assegnata a un ufficio"}</span></span>}
+        sotto={<span className="riga"><TagStato stato={p.stato} />{p.storica && <span className="tag neutro">Storica</span>}<span>{p.ufficio ? `Ufficio: ${p.ufficio.nome}` : "Non ancora assegnata a un ufficio"}</span></span>}
         azioni={
           <div className="riga">
             {p.stato === "DA_VALIDARE" && <Link className="btn" to={`/inbox/${p.id}`}>Valida nella Inbox</Link>}
+            {ruolo === "smistatore" && p.storica && p.stato === "CHIUSA" && !p.unita_in_id && (
+              <button type="button" className="btn secondario" onClick={() => setDialogo("assegna")}>{p.ufficio ? "Cambia ufficio" : "Attribuisci a un ufficio"}</button>
+            )}
             {ruolo === "smistatore" && (p.stato === "DA_SMISTARE" || p.stato === "DA_VALIDARE") && (
               <button type="button" className="btn secondario" onClick={() => setDialogo("assegna")}>{p.stato === "DA_SMISTARE" ? "Assegna a un ufficio" : "Riassegna"}</button>
             )}
             {ruolo === "operatore" && (p.stato === "DA_VALIDARE" || p.stato === "IN_LAVORAZIONE") && (
               <button type="button" className="btn pericolo" onClick={() => setDialogo("restituisci")}>Restituisci allo smistatore</button>
             )}
-            {p.stato === "IN_LAVORAZIONE" && <button type="button" className="btn secondario" onClick={() => setDialogo("chiudi")}>Chiudi la pratica</button>}
-            {p.stato === "CHIUSA" && ruolo === "smistatore" && <button type="button" className="btn secondario" onClick={() => setDialogo("riapri")}>Riapri</button>}
+            {p.stato === "IN_LAVORAZIONE" && !p.storica && <button type="button" className="btn secondario" onClick={() => setDialogo("chiudi")}>Chiudi la pratica</button>}
+            {p.stato === "CHIUSA" && ruolo === "smistatore" && !p.storica && <button type="button" className="btn secondario" onClick={() => setDialogo("riapri")}>Riapri</button>}
           </div>
         }
       />
+      {p.unita_in_id && (
+        <div role="status" className="avviso">
+          Pratica unita a un'altra dal ricalcolo dei collegamenti: i suoi documenti sono ora <Link to={`/pratiche/${p.unita_in_id}`}>nella pratica che resta</Link>.
+        </div>
+      )}
+      {p.storica && !p.unita_in_id && (
+        <div role="status" className="avviso">Pratica storica, importata dall'archivio: è già chiusa e non passa da Smistamento né da Inbox.</div>
+      )}
       <Avvisi avvisi={p.avvisi} />
 
       <div role="tablist" aria-label="Sezioni della pratica" className="schede">

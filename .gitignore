@@ -46,6 +46,9 @@ backend/documenti/archivio/
 # Eccezione: documenti SINTETICI del collaudo manuale (generati da scripts/genera-dati-collaudo.sh)
 !docs/collaudo/dati/
 !docs/collaudo/dati/**
+# Eccezione: lotti SINTETICI dell'importazione in blocco (generati da scripts/genera-lotto-sintetico.sh)
+!docs/collaudo/lotti/
+!docs/collaudo/lotti/**
 
 # --- Uscite del motore di classificazione ---
 backend/motore/output/

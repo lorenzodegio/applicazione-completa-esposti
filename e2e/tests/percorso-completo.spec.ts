@@ -85,7 +85,7 @@ test("la coda si svuota: il worker porta ogni pratica fuori da «In analisi»", 
       { timeout: 180_000, intervals: [1000] }).toBe("DA_SMISTARE");
   }
   const salute = await (await page.request.get("/api/v1/salute")).json();
-  expect(salute).toMatchObject({ stato: "ok", coda: { in_coda: 0, in_corso: 0 }, motore: { stato: "ok", versione_motore: "finto-1.0.0" } });
+  expect(salute).toMatchObject({ stato: "ok", coda: { in_coda: 0, in_corso: 0 }, motore: { stato: "ok", versione_motore: "finto-1.3.0" } });
 });
 
 for (const s of SCENARI) {

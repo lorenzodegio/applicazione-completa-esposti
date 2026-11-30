@@ -36,7 +36,7 @@ function avvia(percorso: string) {
 const uff = { id: "u1", codice: "VET", nome: "Medicina Veterinaria", attivo: true };
 const me = (ruolo: "operatore" | "smistatore" | "amministratore") => ({
   utente: { id: "x", username: ruolo, nome_visualizzato: `Utente ${ruolo}`, email: null, ruolo, ufficio: ruolo === "operatore" ? uff : null, attivo: true },
-  menu: { operatore: ["Home", "Inbox", "Fascicoli", "Gestione pratiche"], smistatore: ["Home", "Inbox", "Fascicoli", "Gestione pratiche", "Smistamento"], amministratore: ["Uffici", "Utenti"] }[ruolo],
+  menu: { operatore: ["Home", "Inbox", "Fascicoli", "Gestione pratiche"], smistatore: ["Home", "Inbox", "Fascicoli", "Gestione pratiche", "Smistamento"], amministratore: ["Uffici", "Utenti", "Importazioni"] }[ruolo],
 });
 
 // --- funzioni pure -------------------------------------------------------------------------------
@@ -85,7 +85,7 @@ describe("accesso e ruoli", () => {
     avvia("/inbox");                                          // pagina vietata all'amministratore
     expect(await screen.findByRole("heading", { name: "Uffici" })).toBeInTheDocument();
     const menu = screen.getByRole("navigation", { name: "Menu principale" });
-    expect(within(menu).getAllByRole("link").map((l) => l.textContent)).toEqual(["Uffici", "Utenti"]);
+    expect(within(menu).getAllByRole("link").map((l) => l.textContent)).toEqual(["Uffici", "Utenti", "Importazioni"]);
   });
 
   it("l'amministratore cambia l'ufficio di un operatore (AMM-07)", async () => {
@@ -467,5 +467,123 @@ describe("Smistamento: caricamento dei documenti", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Formato non accettato: foto.jpg");
     expect(screen.getByRole("button", { name: "Carica e analizza" })).toBeDisabled();
     expect(inviati).toHaveLength(0);
+  });
+});
+
+// --- importazione in blocco, pratiche storiche, collegamenti tra documenti -----------------------------------
+
+describe("Importazioni (amministrazione)", () => {
+  const lotto = (extra: object = {}) => ({ id: "L1", tipo: "cartella", cartella: "lotto1", prova: false, stato: "concluso", avviata_da: "x",
+    avviata_il: "2026-11-30T10:00:00Z", iniziata_il: null, conclusa_il: "2026-11-30T10:05:00Z", aggiornata_il: "2026-11-30T10:05:00Z", esito: "ok",
+    conteggi: { file_totali: 57, file_esaminati: 57, importati: 52, gia_presenti: 0, doppioni_nel_lotto: 1, saltati_per_formato: { ".jpg": 2, ".txt": 1 },
+      errori: {}, collegamenti: { pratiche_unite: 32, nuovi: { protocollo: 40, stesso_luogo: 4 } } },
+    analisi: { in_coda: 0, in_corso: 0, completato: 52, errore: 0 }, ...extra });
+
+  it("si sceglie solo una cartella elencata dal server; si vedono solo conteggi", async () => {
+    const chiamate = simula({
+      "GET /auth/me": () => me("amministratore"),
+      "GET /importazioni": () => ({ configurata: true, cartelle: [{ cartella: "lotto1", file: 57 }, { cartella: "lotto2", file: 7 }], lotti: [lotto()] }),
+      "POST /importazioni": () => lotto({ id: "L2", cartella: "lotto2", stato: "in_coda", prova: true, conteggi: {} }),
+    });
+    const u = userEvent.setup();
+    avvia("/importazioni");
+    const scheda = await screen.findByRole("article", { name: "Lotto lotto1" });
+    expect(scheda).toHaveTextContent("Concluso");
+    expect(within(scheda).getByText("Importati").nextSibling).toHaveTextContent("52");
+    expect(scheda).toHaveTextContent(".jpg: 2, .txt: 1");
+    expect(scheda).toHaveTextContent("52 concluse su 52");
+    expect(scheda).toHaveTextContent("pratiche unite 32 · nuovi 44 (proposte da confermare: 4)");
+    const modulo = screen.getByRole("form", { name: "Nuova importazione" });
+    expect(within(modulo).getByRole("button", { name: "Avvia importazione" })).toBeDisabled();
+    expect(within(modulo).getAllByRole("option").map((o) => o.textContent)).toEqual(["Scegli…", "lotto1 (57 file)", "lotto2 (7 file)"]);
+    await u.selectOptions(within(modulo).getByLabelText("Cartella"), "lotto2");
+    await u.click(within(modulo).getByRole("checkbox", { name: "Solo prova (conteggi, nessun documento)" }));
+    await u.click(within(modulo).getByRole("button", { name: "Avvia importazione" }));
+    await waitFor(() => expect(chiamate.find((c) => c.chiave === "POST /importazioni")?.corpo).toEqual({ cartella: "lotto2", prova: true }));
+  });
+
+  it("un lotto in errore si riprende; il ricalcolo dei collegamenti mostra i conteggi", async () => {
+    const chiamate = simula({
+      "GET /auth/me": () => me("amministratore"),
+      "GET /importazioni": () => ({ configurata: true, cartelle: [], lotti: [lotto({ stato: "errore", esito: "cartella_non_trovata" })] }),
+      "POST /importazioni/L1/riprendi": () => lotto({ stato: "in_coda" }),
+      "POST /collegamenti-documenti/ricalcola": () => ({ conteggi: { documenti: 57, pratiche_unite: 0, nuovi: {} } }),
+    });
+    const u = userEvent.setup();
+    avvia("/importazioni");
+    const allarme = await screen.findByRole("alert");
+    expect(allarme).toHaveTextContent("cartella non trovata");
+    await u.click(within(allarme).getByRole("button", { name: "Riprendi" }));
+    await waitFor(() => expect(chiamate.some((c) => c.chiave === "POST /importazioni/L1/riprendi")).toBe(true));
+    await u.click(screen.getByRole("button", { name: "Ricalcola i collegamenti" }));
+    expect(await screen.findByText(/Ricalcolo concluso: 57 documenti esaminati, pratiche unite 0/)).toBeInTheDocument();
+  });
+
+  it("importazione non configurata: lo dice e non offre il modulo", async () => {
+    simula({ "GET /auth/me": () => me("amministratore"), "GET /importazioni": () => ({ configurata: false, cartelle: [], lotti: [] }) });
+    avvia("/importazioni");
+    expect(await screen.findByText(/Importazione non configurata/)).toBeInTheDocument();
+    expect(screen.queryByRole("form", { name: "Nuova importazione" })).not.toBeInTheDocument();
+  });
+});
+
+describe("Pratiche storiche", () => {
+  const storica = { ...riga, id: "s1", titolo: "g02_1_esposto", stato: "CHIUSA", canale: "importazione_storica", ufficio: null, storica: true,
+    unita_in_id: null, temi: [], temi_proposti: ["Animali da reddito"] };
+
+  it("filtro «Storiche» in Gestione pratiche: lo chiede al server e mostra l'etichetta", async () => {
+    simula({ "GET /auth/me": () => me("smistatore"), "GET /home": () => homeVuota, "GET /fascicoli": () => [],
+      "GET /pratiche": () => ({ items: [storica], total: 1, page: 1, per_page: 25 }) });
+    const simulato = globalThis.fetch;
+    const indirizzi: string[] = [];
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => { indirizzi.push(String(input)); return simulato(input, init); });
+    const u = userEvent.setup();
+    avvia("/pratiche");
+    await u.click(await screen.findByRole("checkbox", { name: "Storiche" }));
+    await waitFor(() => expect(indirizzi.some((c) => c.startsWith("/api/v1/pratiche?") && c.includes("storiche=true"))).toBe(true));
+    const tabella = await screen.findByRole("table");
+    expect(tabella).toHaveTextContent("Storica");
+    expect(tabella).toHaveTextContent("Animali da reddito (proposto dall'IA)");
+  });
+
+  it("scheda di una storica: niente riapri, si attribuisce a un ufficio; percorso con protocolli", async () => {
+    const passi = [
+      { passo: "esposto", stato: "concluso", titolo: "Esposto ricevuto", data: "2024-04-11T00:00:00Z", protocollo: "0005120/2024", documento_id: "d1", pagina: 1 },
+      { passo: "verbale", stato: "concluso", titolo: "Verbale di sopralluogo", data: "2024-04-29T00:00:00Z", protocollo: "0005342/2024" },
+      { passo: "riscontro", stato: "atteso", titolo: "Riscontro", testo: "In attesa del riscontro" },
+    ];
+    simula({ "GET /auth/me": () => me("smistatore"), "GET /home": () => homeVuota, "GET /vocabolari": () => voc, "GET /temi": () => [],
+      "GET /pratiche/s1": () => dettaglio({ ...storica }), "GET /pratiche/s1/percorso": () => passi, "GET /uffici": () => [uff] });
+    const u = userEvent.setup();
+    avvia("/pratiche/s1?scheda=percorso");
+    const percorso = await screen.findByRole("region", { name: "Percorso della pratica" });
+    expect(await within(percorso).findByText("Prot. 0005120/2024")).toBeInTheDocument();
+    expect(percorso).toHaveTextContent("Prot. 0005342/2024");
+    expect(screen.getByText(/Pratica storica, importata dall'archivio/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Riapri" })).not.toBeInTheDocument();
+    await u.click(screen.getByRole("button", { name: "Attribuisci a un ufficio" }));
+    expect(screen.getByRole("dialog", { name: "Assegna a un ufficio" })).toBeInTheDocument();
+  });
+
+  it("collegamenti tra documenti: una proposta si conferma, un automatico si esclude", async () => {
+    const tipo = (codice: string, etichetta: string) => ({ id: codice, codice, etichetta, etichetta_inversa: null, manuale: false });
+    const ref = { id: "s2", numero: "ESP-2", ufficio: null, stato: "CHIUSA", tipo: "esposto", titolo: "g10_1_esposto", protocollo: null, comune: "Pievalta", storica: true };
+    const chiamate = simula({ "GET /auth/me": () => me("smistatore"), "GET /home": () => homeVuota, "GET /vocabolari": () => voc, "GET /temi": () => [],
+      "GET /pratiche/s1": () => dettaglio({ ...storica }), "GET /tipi-collegamento": () => [],
+      "GET /pratiche/s1/collegamenti": () => [
+        { id: null, automatico: false, tipo: tipo("DOC_STESSO_LUOGO", "Stesso luogo"), etichetta: "Stesso luogo (proposta da confermare)", nota: null,
+          pratica: ref, livello: "documento", stato: "proposto", collegamento_documento_id: "cd1" },
+        { id: null, automatico: true, tipo: tipo("DOC_PROTOCOLLO", "Stesso protocollo (documenti)"), etichetta: "Stesso protocollo (documenti)", nota: null,
+          pratica: { ...ref, id: "s3", numero: "ESP-3" }, livello: "documento", stato: "automatico", collegamento_documento_id: "cd2" }],
+      "POST /collegamenti-documenti/cd1/conferma": () => ({ id: "cd1", tipo: "stesso_luogo", stato: "confermato", deciso_il: null }),
+      "POST /collegamenti-documenti/cd2/rimuovi": () => ({ id: "cd2", tipo: "protocollo", stato: "rimosso", deciso_il: null }) });
+    const u = userEvent.setup();
+    avvia("/pratiche/s1?scheda=collegamenti");
+    const sezione = await screen.findByRole("region", { name: "Collegamenti" });
+    expect(await within(sezione).findByText(/non unisce nulla finché qualcuno non lo conferma/)).toBeInTheDocument();
+    await u.click(within(sezione).getByRole("button", { name: "Conferma" }));
+    await u.click(within(sezione).getByRole("button", { name: "Escludi" }));
+    await waitFor(() => expect(chiamate.map((c) => c.chiave)).toEqual(expect.arrayContaining([
+      "POST /collegamenti-documenti/cd1/conferma", "POST /collegamenti-documenti/cd2/rimuovi"])));
   });
 });
