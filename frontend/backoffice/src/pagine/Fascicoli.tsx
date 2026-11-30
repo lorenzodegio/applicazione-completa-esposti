@@ -55,7 +55,8 @@ function Contenuto({ codice }: { codice: string }) {
                 style={{ all: "unset", cursor: "pointer", display: "block", minHeight: 44 }}>
                 <span className="quando" style={{ display: "block" }}>{data(p.data_protocollo ?? p.creata_il)}{p.protocollo ? ` · Prot. ${p.protocollo}` : ""}</span>
                 <span style={{ display: "block", fontWeight: 700, color: p.id === scelta ? "var(--blu)" : "inherit" }}>{p.titolo}</span>
-                <span style={{ display: "block", fontSize: 14 }}><TagStato stato={p.stato} /></span>
+                <span style={{ display: "block", fontSize: 14 }}><TagStato stato={p.stato} />{p.storica && <> <span className="tag neutro">Storica</span></>}
+                  {!p.temi.length && p.temi_proposti?.length ? <> <span className="tag ambra">Tema proposto dall'IA</span></> : null}</span>
               </button>
             </div>
           </div>

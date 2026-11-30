@@ -6,7 +6,7 @@ import { useSessione } from "../sessione";
 
 const VOCI: Record<string, string> = {
   Home: "/", Inbox: "/inbox", Fascicoli: "/fascicoli", "Gestione pratiche": "/pratiche",
-  Smistamento: "/smistamento", Uffici: "/uffici", Utenti: "/utenti",
+  Smistamento: "/smistamento", Uffici: "/uffici", Utenti: "/utenti", Importazioni: "/importazioni",
 };
 
 export function Layout() {

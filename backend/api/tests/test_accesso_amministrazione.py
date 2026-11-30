@@ -9,12 +9,12 @@ P = "/api/v1"
 
 
 def test_login_ok_menu_per_ruolo(crea_utente, crea_ufficio, anonimo):
-    for ruolo, voci in ((Ruolo.smistatore, 5), (Ruolo.operatore, 4), (Ruolo.amministratore, 2)):
+    for ruolo, voci in ((Ruolo.smistatore, 5), (Ruolo.operatore, 4), (Ruolo.amministratore, 3)):
         u = crea_utente(ruolo, crea_ufficio() if ruolo == Ruolo.operatore else None)
         r = anonimo.post(f"{P}/auth/login", json={"username": u.username, "password": PASSWORD})
         assert r.status_code == 200 and len(r.json()["menu"]) == voci
         assert "password" not in r.text
-    assert "Smistamento" not in r.json()["menu"] and r.json()["menu"] == ["Uffici", "Utenti"]
+    assert "Smistamento" not in r.json()["menu"] and r.json()["menu"] == ["Uffici", "Utenti", "Importazioni"]
 
 
 def test_cookie_sicuro(crea_utente, anonimo):

@@ -33,6 +33,17 @@ export type StatoPratica = S["Stato"];
 export type Ruolo = S["Ruolo"];
 export type Differenza = S["Differenza"];
 export type TemaCatalogo = S["TemaCatalogoOut"];
+export type ProtocolloDoc = S["ProtocolloDocOut"];
+export type Importazione = S["ImportazioneOut"];
+export type Importazioni = S["ImportazioniOut"];
+export type CollegamentoDocumento = S["CollegamentoDocumentoOut"];
+
+/** Conteggi di un lotto di importazione (solo numeri: mai nomi di file o protocolli). */
+export interface ConteggiLotto {
+  file_totali?: number; file_esaminati?: number; importati?: number; da_importare?: number; gia_presenti?: number;
+  doppioni_nel_lotto?: number; saltati_per_formato?: Record<string, number>; errori?: Record<string, number>;
+  analisi?: Record<string, number>; collegamenti?: Record<string, unknown>;
+}
 
 // Il backend espone scheda, proposta e temi come oggetti liberi (hanno la forma del contratto 1.1):
 // qui si dà loro un tipo.

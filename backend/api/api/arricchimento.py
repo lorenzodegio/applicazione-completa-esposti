@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from .enums import StatoTema
 from .models import (
     Collegamento, Pratica, PraticaTema, RisultatoMotore, Tema, Valutazione, vista_analisi_principale,
+    vista_collegamenti_pratiche as vcp,
 )
 from .schemas import EsitoRiga, PraticaRiga, PropostaRiga
 from .valutazione import disaccordo_per
@@ -18,10 +19,16 @@ def arricchisci(db: Session, pratiche: list[Pratica]) -> list[PraticaRiga]:
     if not ids:
         return []
     temi: dict[uuid.UUID, list[str]] = defaultdict(list)
-    for pid, nome in db.execute(select(PraticaTema.pratica_id, Tema.nome).join(Tema, Tema.id == PraticaTema.tema_id)
-                                .where(PraticaTema.pratica_id.in_(ids), PraticaTema.stato == StatoTema.confermato)
-                                .order_by(Tema.ordine, Tema.codice)):
-        temi[pid].append(nome)
+    proposti: dict[uuid.UUID, list[str]] = defaultdict(list)
+    storiche = {p.id for p in pratiche if p.storica}
+    for pid, nome, stato in db.execute(
+            select(PraticaTema.pratica_id, Tema.nome, PraticaTema.stato).join(Tema, Tema.id == PraticaTema.tema_id)
+            .where(PraticaTema.pratica_id.in_(ids), PraticaTema.stato.in_([StatoTema.confermato, StatoTema.proposto]))
+            .order_by(Tema.ordine, Tema.codice)):
+        if stato == StatoTema.confermato:
+            temi[pid].append(nome)
+        elif pid in storiche:
+            proposti[pid].append(nome)
     valutazioni = {v.pratica_id: v for v in db.execute(select(Valutazione).where(Valutazione.pratica_id.in_(ids))).scalars()}
     ap = vista_analisi_principale
     proposte, incerte = {}, set()
@@ -33,27 +40,36 @@ def arricchisci(db: Session, pratiche: list[Pratica]) -> list[PraticaRiga]:
             incerte.add(pid)
     disaccordi = disaccordo_per(db, ids)
 
-    # collegate: manuali attivi (da entrambi i lati) + automatiche (stesso protocollo, altre pratiche)
-    lati = union_all(
-        select(Collegamento.pratica_da_id.label("p")).where(Collegamento.rimosso_il.is_(None),
-                                                            Collegamento.pratica_da_id.in_(ids)),
-        select(Collegamento.pratica_a_id.label("p")).where(Collegamento.rimosso_il.is_(None),
-                                                           Collegamento.pratica_a_id.in_(ids))).subquery()
-    n_manuali = dict(db.execute(select(lati.c.p, func.count()).group_by(lati.c.p)).all())
+    # collegate (pratiche distinte): manuali attivi, stesso protocollo, collegamenti tra documenti
+    altre: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
+    for da, a in db.execute(select(Collegamento.pratica_da_id, Collegamento.pratica_a_id).where(
+            Collegamento.rimosso_il.is_(None),
+            or_(Collegamento.pratica_da_id.in_(ids), Collegamento.pratica_a_id.in_(ids)))):
+        altre[da].add(a)
+        altre[a].add(da)
     protocolli = {p.chiave_protocollo for p in pratiche if p.chiave_protocollo}
-    per_protocollo = dict(db.execute(select(Pratica.chiave_protocollo, func.count())
-                                     .where(Pratica.chiave_protocollo.in_(protocolli))
-                                     .group_by(Pratica.chiave_protocollo)).all()) if protocolli else {}
+    if protocolli:
+        per_chiave: dict[str, set[uuid.UUID]] = defaultdict(set)
+        for pid, chiave in db.execute(select(Pratica.id, Pratica.chiave_protocollo).where(
+                Pratica.chiave_protocollo.in_(protocolli), Pratica.unita_in_id.is_(None))):
+            per_chiave[chiave].add(pid)
+        for p in pratiche:
+            if p.chiave_protocollo:
+                altre[p.id] |= per_chiave[p.chiave_protocollo]
+    for pid, altra in db.execute(select(vcp.c.pratica_id, vcp.c.altra_pratica_id).where(
+            vcp.c.pratica_id.in_(ids), vcp.c.stato.in_(["automatico", "proposto", "confermato"]))):
+        altre[pid].add(altra)
 
     out = []
     for p in pratiche:
         v = valutazioni.get(p.id)
         riga = PraticaRiga.model_validate(p)
         riga.temi = temi.get(p.id, [])
+        riga.temi_proposti = proposti.get(p.id, [])
         riga.valutazione = EsitoRiga(esito=v.esito, urgenza=v.urgenza, origine=v.origine, compilata=v.compilata) if v else None
         riga.proposta = proposte.get(p.id)
         riga.lettura_incerta = p.id in incerte
         riga.disaccordo = disaccordi.get(p.id, [])
-        riga.n_collegate = n_manuali.get(p.id, 0) + (per_protocollo.get(p.chiave_protocollo, 1) - 1 if p.chiave_protocollo else 0)
+        riga.n_collegate = len(altre[p.id] - {p.id})
         out.append(riga)
     return out

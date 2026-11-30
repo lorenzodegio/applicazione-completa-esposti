@@ -1,0 +1,96 @@
+{
+  "versione_contratto": "1.3",
+  "versione_motore": "finto-1.0.0",
+  "documento": {
+    "id": "{{documento_id}}",
+    "sha256": "{{sha256}}"
+  },
+  "tipo_documento": {
+    "valore": "verbale_sopralluogo",
+    "motivo": "Verbale redatto dalla Polizia Locale durante un sopralluogo congiunto con ATS."
+  },
+  "protocollo": {
+    "numero": "0005342/2025",
+    "data": "2025-04-28",
+    "frase": "Prot. n. 0005342/2025 del 28/04/2025",
+    "pagina": 1
+  },
+  "protocolli": [
+    {
+      "numero": "0005342",
+      "anno": 2025,
+      "anno_dedotto": false,
+      "data": "2025-04-28",
+      "ruolo": "proprio",
+      "fonte": "testo",
+      "frase": "Prot. n. 0005342/2025 del 28/04/2025",
+      "pagina": 1
+    },
+    {
+      "numero": "0005120",
+      "anno": 2025,
+      "anno_dedotto": false,
+      "data": "2025-04-11",
+      "ruolo": "richiamato",
+      "fonte": "testo",
+      "frase": "a seguito della segnalazione prot. n. 0005120/2025 del 11/04/2025",
+      "pagina": 1
+    }
+  ],
+  "da_cache": false,
+  "pagine": [
+    {
+      "numero": 1,
+      "acquisizione": "testo_nativo",
+      "lettura_incerta": false,
+      "motivo_incertezza": null,
+      "testo": "Prot. n. 0005342/2025 del 28/04/2025\nVERBALE DI SOPRALLUOGO\nIn data 25/04/2025, a seguito della segnalazione prot. n. 0005120/2025 del 11/04/2025, gli agenti della Polizia Locale di Castelrovo con il veterinario ATS si sono recati in via dei Gelsi 3, Castelrovo. Si constata la presenza di circa 40 galline e 6 oche; il recinto è pulito di recente."
+    }
+  ],
+  "lettura_incerta": false,
+  "scheda": {
+    "data_doc": {
+      "valore": "2025-04-25",
+      "frase": "In data 25/04/2025",
+      "pagina": 1
+    },
+    "comune": {
+      "valore": "Castelrovo",
+      "frase": "si sono recati in via dei Gelsi 3, Castelrovo",
+      "pagina": 1
+    },
+    "luogo": {
+      "valore": "via dei Gelsi 3, Castelrovo",
+      "frase": "si sono recati in via dei Gelsi 3, Castelrovo",
+      "pagina": 1
+    },
+    "ambito": [
+      {
+        "valore": "Medicina Veterinaria",
+        "frase": "circa 40 galline e 6 oche",
+        "pagina": 1
+      }
+    ],
+    "ambito_altro": null,
+    "problematica": [],
+    "problematica_altro": null,
+    "elementi": [],
+    "elementi_altro": null
+  },
+  "proposta": {
+    "esito": "Accolto",
+    "urgenza": "Bassa",
+    "azione": [],
+    "motivo": "È il verbale di un sopralluogo già svolto su un esposto esistente: nessuna nuova azione.",
+    "domanda_decisiva": "Il documento riferisce un sopralluogo già svolto?",
+    "da_verificare_sull_originale": []
+  },
+  "temi": [
+    {
+      "valore": "Animali da reddito",
+      "motivo": "Galline e oche in un cortile privato.",
+      "frase": "circa 40 galline e 6 oche",
+      "pagina": 1
+    }
+  ]
+}

@@ -151,6 +151,7 @@
       "type": "object"
     },
     "Protocollo": {
+      "description": "Campo storico: dalla 1.3 è il protocollo PROPRIO del documento (null se non ce n'è uno).",
       "properties": {
         "data": {
           "anyOf": [
@@ -188,8 +189,97 @@
       "title": "Protocollo",
       "type": "object"
     },
+    "ProtocolloCitato": {
+      "description": "Un protocollo citato nel documento (1.3): il proprio (al massimo uno) o uno richiamato.",
+      "properties": {
+        "anno": {
+          "anyOf": [
+            {
+              "maximum": 2999,
+              "minimum": 1900,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Anno"
+        },
+        "anno_dedotto": {
+          "default": false,
+          "title": "Anno Dedotto",
+          "type": "boolean"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data"
+        },
+        "fonte": {
+          "default": "testo",
+          "enum": [
+            "testo",
+            "nome_file"
+          ],
+          "title": "Fonte",
+          "type": "string"
+        },
+        "frase": {
+          "maxLength": 300,
+          "title": "Frase",
+          "type": "string"
+        },
+        "numero": {
+          "pattern": "^[0-9]{7}$",
+          "title": "Numero",
+          "type": "string"
+        },
+        "pagina": {
+          "minimum": 1,
+          "title": "Pagina",
+          "type": "integer"
+        },
+        "ruolo": {
+          "enum": [
+            "proprio",
+            "richiamato"
+          ],
+          "title": "Ruolo",
+          "type": "string"
+        }
+      },
+      "required": [
+        "numero",
+        "ruolo",
+        "frase",
+        "pagina"
+      ],
+      "title": "ProtocolloCitato",
+      "type": "object"
+    },
     "Risultato": {
       "properties": {
+        "da_cache": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Da Cache"
+        },
         "documento": {
           "$ref": "#/$defs/DocumentoRef"
         },
@@ -206,6 +296,21 @@
         },
         "proposta": {
           "$ref": "#/$defs/Proposta"
+        },
+        "protocolli": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/ProtocolloCitato"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Protocolli"
         },
         "protocollo": {
           "anyOf": [
@@ -314,6 +419,17 @@
           ],
           "default": null,
           "title": "Elementi Altro"
+        },
+        "luogo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Voce"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "problematica": {
           "items": {

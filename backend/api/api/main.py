@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 from .registro import id_richiesta_corrente
 from .salute import salute as controlla_salute
-from .routers import amministrazione, auth, collegamenti, documenti, operatore, pratiche, schermate
+from .routers import amministrazione, auth, collegamenti, documenti, importazioni, operatore, pratiche, schermate
 
 app = FastAPI(title="Gestione esposti — ATS Insubria", version="0.1.0")
 
@@ -24,7 +24,7 @@ async def id_richiesta(request: Request, call_next):
 
 # collegamenti prima di pratiche: /pratiche/ricerca-rapida non è un uuid
 for r in (auth.router, collegamenti.router, pratiche.router, operatore.router, documenti.router, schermate.router,
-          amministrazione.router):
+          amministrazione.router, importazioni.router):
     app.include_router(r, prefix="/api/v1")
 
 
