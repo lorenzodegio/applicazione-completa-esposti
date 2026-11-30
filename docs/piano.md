@@ -388,7 +388,8 @@ python -m api.importa stato
 - **Deduplica** per `sha256`: un file già presente (anche caricato a mano) non crea documento né analisi.
 - **Ripresa**: un lotto interrotto (processo fermato) lo riprende il worker; uno in errore (cartella non
   disponibile) si riprende dalla pagina o rilanciando il comando sulla stessa cartella. Riparte dal file successivo
-  all'ultimo salvato (documento e conteggi si salvano insieme, file per file).
+  all'ultimo salvato (documento e conteggi si salvano insieme, file per file); se nel frattempo l'elenco dei
+  file è cambiato (impronta dell'elenco nel lotto) riparte da 0, e la deduplica evita i doppioni.
 - Il lavoro lungo non blocca l'API: la pagina crea il lotto, lo scorre il **worker** a blocchi di file
   (`ESPOSTI_IMPORT_FILE_PER_GIRO`) alternandoli con i lavori del motore
   (oppure il comando, nel suo processo; un lotto alla volta, lock del database).

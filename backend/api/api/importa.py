@@ -21,13 +21,13 @@ from .archivio import get_archivio
 from .config import get_settings
 from .db import get_sessionmaker
 from .enums import StatoImportazione as SI
-from .importazione import ErroreCartella, analisi_del_lotto, crea_lotto, esegui_lotto, radice, riprendi_lotto
+from .importazione import ErroreCartella, conteggi_pubblici, analisi_del_lotto, crea_lotto, esegui_lotto, radice, riprendi_lotto
 from .models import Importazione
 
 
 def _stampa(lotto: Importazione, analisi: dict | None = None) -> None:
     print(f"Lotto {lotto.id} — stato: {lotto.stato.value}{' (prova)' if lotto.prova else ''}")
-    print(json.dumps({"conteggi": lotto.conteggi, **({"analisi": analisi} if analisi else {})},
+    print(json.dumps({"conteggi": conteggi_pubblici(lotto.conteggi), **({"analisi": analisi} if analisi else {})},
                      ensure_ascii=False, indent=2))
 
 

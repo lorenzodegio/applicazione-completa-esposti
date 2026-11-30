@@ -248,6 +248,24 @@ def esegui_lotto(lotto_id: uuid.UUID, archivio: ArchivioDocumenti, *, max_file: 
         blocco.rilascia()
 
 
+CHIAVE_ELENCO = "_impronta_elenco"      # sha256 dell'elenco ordinato dei percorsi relativi (non i nomi)
+CHIAVE_PASSAGGIO = "_inizio_passaggio"   # quando è partito il passaggio corrente sulla cartella
+CHIAVE_VISTE = "_impronte_viste"         # solo per la prova: impronte dei file da importare già incontrati
+
+
+def conteggi_pubblici(conteggi: dict | None) -> dict:
+    """I conteggi da mostrare e da scrivere nel registro: senza le chiavi interne della ripresa."""
+    return {k: v for k, v in (conteggi or {}).items() if not k.startswith("_")}
+
+
+def impronta_elenco(base: Path, elenco) -> str:
+    """Impronta dell'elenco ordinato dei percorsi relativi: se alla ripresa cambia, la posizione non vale più."""
+    h = hashlib.sha256()
+    for f, _ in elenco:
+        h.update(os.fsencode(f.relative_to(base).as_posix()) + b"\0")
+    return h.hexdigest()
+
+
 def _copia(conteggi: dict) -> dict:
     return json.loads(json.dumps(conteggi))   # un oggetto nuovo: il jsonb si riscrive
 
@@ -277,21 +295,34 @@ def _scorri(lotto_id: uuid.UUID, archivio: ArchivioDocumenti, max_file: int) -> 
             db.commit()
             return False
         chiave = "da_importare" if lotto.prova else "importati"
-        conteggi: dict = _copia(lotto.conteggi) if "file_esaminati" in (lotto.conteggi or {}) else {
-            "file_totali": len(elenco), "file_esaminati": 0, chiave: 0, "gia_presenti": 0, "doppioni_nel_lotto": 0,
-            "saltati_per_formato": {}, "errori": {}}
+        impronta = impronta_elenco(base, elenco)
+        precedenti = lotto.conteggi or {}
+        if "file_esaminati" in precedenti and precedenti.get(CHIAVE_ELENCO) == impronta:
+            conteggi: dict = _copia(precedenti)
+        else:
+            # primo giro, oppure la cartella è cambiata dopo un'interruzione (file aggiunti, tolti, rinominati):
+            # la posizione non vale più, si riparte da 0 (la deduplica per impronta evita i doppioni)
+            if "file_esaminati" in precedenti:
+                registra(db, utente_id=None, azione="importazione.cartella_cambiata", oggetto_tipo="importazione",
+                         oggetto_id=lotto.id, dettagli={"file_esaminati_prima": precedenti.get("file_esaminati")})
+            conteggi = {"file_totali": len(elenco), "file_esaminati": 0, chiave: 0, "gia_presenti": 0,
+                        "doppioni_nel_lotto": 0, "saltati_per_formato": {}, "errori": {},
+                        "ripartenze": precedenti.get("ripartenze", 0) + 1 if "file_esaminati" in precedenti else 0,
+                        CHIAVE_ELENCO: impronta, CHIAVE_PASSAGGIO: _ora().isoformat()}
+            if lotto.prova:
+                conteggi[CHIAVE_VISTE] = []
         conteggi["file_totali"] = len(elenco)
-        inizio = conteggi["file_esaminati"]
-        # la prova non scrive documenti: i doppioni nel lotto si riconoscono in memoria, quindi tutta in un giro
-        fine = len(elenco) if lotto.prova else min(len(elenco), inizio + max_file)
-        visti_in_prova: set[str] = set()
+        inizio_passaggio = dt.datetime.fromisoformat(conteggi[CHIAVE_PASSAGGIO])
+        da = conteggi["file_esaminati"]
+        a = min(len(elenco), da + max_file)
 
         def conta(gruppo: str, voce: str) -> None:
             conteggi[gruppo][voce] = conteggi[gruppo].get(voce, 0) + 1
 
-        for i in range(inizio, fine):
+        for i in range(da, a):
             f, nascosto = elenco[i]
             ext = estensione(f)
+            salvato: str | None = None
             try:
                 if nascosto:
                     conta("saltati_per_formato", NASCOSTO)
@@ -306,21 +337,25 @@ def _scorri(lotto_id: uuid.UUID, archivio: ArchivioDocumenti, max_file: int) -> 
                     else:
                         sha = _sha256(f)
                         blocca_impronta(db, sha)
-                        esistente = db.execute(select(Documento.importazione_id).where(Documento.sha256 == sha)
+                        esistente = db.execute(select(Documento.importazione_id, Documento.caricato_il)
+                                               .where(Documento.sha256 == sha)
                                                .order_by(Documento.caricato_il).limit(1)).first()
-                        if lotto.prova:
+                        if lotto.prova:   # niente si scrive: le impronte viste restano nel lotto, tra un giro e l'altro
                             if esistente is not None:
                                 conteggi["gia_presenti"] += 1
-                            elif sha in visti_in_prova:
+                            elif sha in conteggi[CHIAVE_VISTE]:
                                 conteggi["doppioni_nel_lotto"] += 1
                             else:
-                                visti_in_prova.add(sha)
+                                conteggi[CHIAVE_VISTE].append(sha)
                                 conteggi[chiave] += 1
+                        elif esistente is not None and esistente[0] == lotto.id:
+                            # di questo lotto: in questo passaggio è una copia nella cartella; in un passaggio
+                            # precedente (cartella cambiata, si è ripartiti da 0) era già stato importato
+                            conteggi["doppioni_nel_lotto" if esistente[1] >= inizio_passaggio else chiave] += 1
                         elif esistente is not None:
-                            # importato da questo lotto in un file precedente: un doppione nella cartella
-                            conteggi["doppioni_nel_lotto" if esistente[0] == lotto.id else "gia_presenti"] += 1
+                            conteggi["gia_presenti"] += 1
                         else:
-                            _importa_file(db, lotto, f, ext, sha, archivio)
+                            salvato = _importa_file(db, lotto, f, ext, sha, archivio)
                             conteggi[chiave] += 1
             except OSError:
                 db.rollback()
@@ -337,23 +372,35 @@ def _scorri(lotto_id: uuid.UUID, archivio: ArchivioDocumenti, max_file: int) -> 
                 conta("errori", "errore_file")
             conteggi["file_esaminati"] = i + 1
             lotto.conteggi, lotto.aggiornata_il = _copia(conteggi), _ora()
-            db.commit()   # documento e conteggi insieme
+            try:
+                db.commit()   # documento e conteggi insieme
+            except Exception as e:
+                # il database ha rifiutato: niente file orfano in archivio, il file si conta tra gli errori
+                db.rollback()
+                if salvato:
+                    archivio.elimina(salvato)
+                    conteggi[chiave] -= 1
+                log.error("file non importato (lotto %s, posizione %d): %s", lotto_id, i + 1, type(e).__name__)
+                conta("errori", "errore_file")
+                lotto.conteggi, lotto.aggiornata_il = _copia(conteggi), _ora()
+                db.commit()
 
-        lotto.conteggi, lotto.aggiornata_il = _copia(conteggi), _ora()
-        if fine < len(elenco):
-            db.commit()
+        if a < len(elenco):
             return True
+        conteggi.pop(CHIAVE_VISTE, None)     # le impronte servivano solo durante la prova
+        lotto.conteggi, lotto.aggiornata_il = _copia(conteggi), _ora()
         lotto.stato = SI.concluso if lotto.prova else SI.in_analisi
         if lotto.prova:
             lotto.conclusa_il, lotto.esito = _ora(), "prova"
         registra(db, utente_id=None, azione="importazione.scansione_conclusa", oggetto_tipo="importazione",
-                 oggetto_id=lotto.id, dettagli={"prova": lotto.prova, **conteggi})
+                 oggetto_id=lotto.id, dettagli={"prova": lotto.prova, **conteggi_pubblici(conteggi)})
         db.commit()
         return False
 
 
-def _importa_file(db: Session, lotto: Importazione, f: Path, ext: str, sha: str, archivio: ArchivioDocumenti) -> None:
-    """Un file = una pratica storica con un documento, in coda per il motore. Il commit lo fa chi chiama."""
+def _importa_file(db: Session, lotto: Importazione, f: Path, ext: str, sha: str, archivio: ArchivioDocumenti) -> str:
+    """Un file = una pratica storica con un documento, in coda per il motore. Il commit lo fa chi chiama;
+    restituisce la chiave d'archivio, da togliere se il commit fallisce."""
     nome = nome_sicuro(f)
     titolo = os.fsencode(f.stem).decode("utf-8", errors="replace")
     pratica = Pratica(numero=prossimo_numero(db), protocollo=None, tipo="esposto", titolo=titolo[:300] or "documento",
@@ -386,6 +433,7 @@ def _importa_file(db: Session, lotto: Importazione, f: Path, ext: str, sha: str,
     except Exception:
         archivio.elimina(rif.id_archivio)   # niente avanzi in archivio se il database rifiuta
         raise
+    return rif.id_archivio
 
 
 def concludi_lotti_analizzati(db: Session) -> int:

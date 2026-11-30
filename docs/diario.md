@@ -257,3 +257,20 @@ Le decisioni di prodotto stabili finiscono anche in `backend/api/README.md` («D
 - **Nomi delle sottocartelle (S4)**: in `docs/avvio.md` l'indicazione di usare nomi neutri (`lotto-2026-12`).
 - **Prova automatica della migrazione (S5)**: nella suite backend, su un database creato apposta, head → dati
   storici e collegamenti → 0007 → head.
+
+## 2026-11-30 — ultime correzioni (N1–N3, Agente A, ramo `lorenzo`)
+
+- **Cartella cambiata tra due giri (N1)**: nel lotto si salva l'impronta sha256 dell'elenco ordinato dei percorsi
+  relativi (un hash, non i nomi). Se alla ripresa l'elenco è cambiato (file aggiunti, tolti o rinominati) la
+  posizione non vale più: si riparte da 0 con conteggi nuovi (`ripartenze` + 1, registro
+  `importazione.cartella_cambiata`, solo con il numero di file già esaminati). Un documento di questo lotto
+  caricato **prima** dell'inizio del passaggio conta come importato; dopo, è una copia nella cartella
+  («doppione nel lotto»). Le chiavi interne (`_impronta_elenco`, `_inizio_passaggio`, `_impronte_viste`)
+  non escono mai: pagina, comando e registro mostrano solo i conteggi pubblici.
+- **Prova a blocchi (N2)**: anche la prova si scorre a blocchi; le impronte dei file da importare già incontrati
+  restano nel lotto tra un giro e l'altro (impronte sha256, non nomi) e si tolgono a fine prova.
+- **File orfani (N3)**: se il commit del file fallisce dopo il salvataggio in archivio, il file si toglie
+  dall'archivio e si conta tra gli errori. **Caso residuo**: con un arresto brusco del processo tra il
+  salvataggio in archivio e il commit resta un file nell'archivio senza documento (nessun dato nel database,
+  nessun conteggio); si rimuove con una pulizia degli orfani dell'archivio, da fare insieme alla migrazione
+  verso SharePoint (piano, sezione 4).

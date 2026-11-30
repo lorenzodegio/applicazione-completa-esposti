@@ -18,7 +18,7 @@ from ..collegamenti_documenti import BLOCCO_RICALCOLO, ricalcola
 from ..db import get_db
 from ..deps import smistatore_o_operatore, solo_amministratore
 from ..enums import StatoCollegamentoDoc as SC, StatoImportazione as SI
-from ..importazione import ErroreCartella, analisi_del_lotto, crea_lotto, elenca_cartelle, radice, riprendi_lotto
+from ..importazione import ErroreCartella, conteggi_pubblici, analisi_del_lotto, crea_lotto, elenca_cartelle, radice, riprendi_lotto
 from ..models import CollegamentoDocumento, Documento, Importazione, Utente
 from ..permessi import carica_pratica
 from ..registro import registra
@@ -37,6 +37,7 @@ MESSAGGI = {
 
 def _out(db: Session, lotto: Importazione) -> ImportazioneOut:
     out = ImportazioneOut.model_validate(lotto)
+    out.conteggi = conteggi_pubblici(lotto.conteggi)   # senza le chiavi interne della ripresa
     out.analisi = analisi_del_lotto(db, lotto.id) if not lotto.prova else {}
     return out
 

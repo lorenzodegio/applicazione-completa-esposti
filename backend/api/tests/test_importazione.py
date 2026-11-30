@@ -843,3 +843,74 @@ def test_s5_migrazione_0008_downgrade_e_upgrade_con_dati():
         with amministra.connect() as c:
             c.execute(text(f'DROP DATABASE IF EXISTS "{nome}" WITH (FORCE)'))
         amministra.dispose()
+
+
+def test_n1_cartella_cambiata_durante_una_pausa_si_riparte_da_zero(s, accedi, radice, indice, worker, db, monkeypatch):
+    """Un file che nell'ordine va prima, comparso tra un giro e l'altro, non si perde: la posizione salvata
+    non vale più (l'impronta dell'elenco è cambiata) e si riparte da 0; i già importati contano come importati."""
+    monkeypatch.setattr(get_settings(), "import_file_per_giro", 2)
+    d = radice / "cambiata"
+    for i in range(1, 6):
+        scrivi(d, f"d{i:02d}.pdf", indice, protocolli=[prot(num(), 2024)])
+    lid = importa(accedi(s["admin"]), "cambiata")["id"]
+    assert modulo_importazione.gestisci_importazioni(get_archivio()) is True       # d01, d02
+    assert _ultimo_lotto(db, "cambiata").conteggi["importati"] == 2
+    nuovo = scrivi(d, "a00_nuovo.pdf", indice, protocolli=[prot(num(), 2024)])      # va prima di tutti
+    worker()
+    l = _ultimo_lotto(db, "cambiata")
+    assert l.stato == SI.concluso
+    assert (l.conteggi["importati"], l.conteggi["doppioni_nel_lotto"], l.conteggi["file_totali"],
+            l.conteggi["ripartenze"]) == (6, 0, 6, 1)
+    assert pratica_di(db, nuovo).storica                                            # importato davvero
+    assert db.execute(select(func.count()).select_from(Documento).where(Documento.importazione_id == l.id)).scalar_one() == 6
+    assert "importazione.cartella_cambiata" in _registro_azioni(db, lid)
+    pubblici = accedi(s["admin"]).get(f"{P}/importazioni/{lid}").json()["conteggi"]
+    assert not [k for k in pubblici if k.startswith("_")]
+
+
+def _registro_azioni(db, lid) -> list[str]:
+    return [r.azione for r in db.execute(select(RegistroAzioni).where(RegistroAzioni.oggetto_id == str(lid))).scalars()]
+
+
+def test_n2_la_prova_si_scorre_a_blocchi_e_conta_i_doppioni_tra_i_blocchi(s, accedi, radice, indice, db, monkeypatch):
+    monkeypatch.setattr(get_settings(), "import_file_per_giro", 2)
+    d = radice / "prova_blocchi"
+    primo = scrivi(d, "a.pdf", indice)
+    for nome in ("b.pdf", "c.pdf", "d.pdf"):
+        scrivi(d, nome, indice)
+    (d / "e_copia_di_a.pdf").write_bytes(primo.read_bytes())          # doppione in un blocco successivo
+    prima = db.execute(select(func.count()).select_from(Documento)).scalar_one()
+    admin = accedi(s["admin"])
+    lid = importa(admin, "prova_blocchi", prova=True)["id"]
+    assert modulo_importazione.gestisci_importazioni(get_archivio()) is True       # un blocco solo
+    assert _ultimo_lotto(db, "prova_blocchi").stato == SI.in_corso
+    while modulo_importazione.gestisci_importazioni(get_archivio()):
+        pass
+    l = admin.get(f"{P}/importazioni/{lid}").json()
+    assert l["stato"] == "concluso" and (l["conteggi"]["da_importare"], l["conteggi"]["doppioni_nel_lotto"]) == (4, 1)
+    assert not [k for k in l["conteggi"] if k.startswith("_")]
+    assert "_impronte_viste" not in _ultimo_lotto(db, "prova_blocchi").conteggi          # tolte a fine prova
+    assert db.execute(select(func.count()).select_from(Documento)).scalar_one() == prima
+
+
+def test_n3_se_il_commit_fallisce_nessun_file_orfano_in_archivio(s, accedi, radice, indice, worker, db, monkeypatch):
+    from api.models import CambioStato
+    d = radice / "orfani"
+    rotto = scrivi(d, "a_rotto.pdf", indice, protocolli=[prot(num(), 2024)])
+    scrivi(d, "b_buono.pdf", indice, protocolli=[prot(num(), 2024)])
+    originale = modulo_importazione._importa_file
+
+    def commit_impossibile(db_, lotto_, f, *a, **k):
+        chiave = originale(db_, lotto_, f, *a, **k)
+        if f.name.startswith("a_rotto"):   # una riga che il database rifiuterà al commit (pratica inesistente)
+            db_.add(CambioStato(pratica_id=uuid.uuid4(), da_stato=None, a_stato=Stato.IN_ANALISI, utente_id=None))
+        return chiave
+    monkeypatch.setattr(modulo_importazione, "_importa_file", commit_impossibile)
+    prima = {p for p in get_archivio().radice.rglob("*") if p.is_file()}
+    importa(accedi(s["admin"]), "orfani")
+    worker()
+    l = _ultimo_lotto(db, "orfani")
+    assert l.stato == SI.concluso and l.conteggi["importati"] == 1 and l.conteggi["errori"] == {"errore_file": 1}
+    assert db.execute(select(Documento).where(Documento.sha256 == hashlib.sha256(rotto.read_bytes()).hexdigest())).first() is None
+    nuovi = {p for p in get_archivio().radice.rglob("*") if p.is_file()} - prima
+    assert len([p for p in nuovi if not p.name.endswith(".testo.json")]) == 1   # solo il documento buono
