@@ -30,6 +30,13 @@ export function Utenti() {
     mutationFn: () => api.reimpostaPassword(password!.id, nuovaPassword),
     onSuccess: async () => { setPassword(null); setNuovaPassword(""); await aggiorna(); },
   });
+  const [ruoloUfficio, setRuoloUfficio] = useState<{ utente: Utente; ruolo: Ruolo; ufficio: string } | null>(null);
+  const cambiaRuoloUfficio = useMutation({
+    mutationFn: () => api.modificaUtente(ruoloUfficio!.utente.id, {
+      ruolo: ruoloUfficio!.ruolo, ufficio_id: ruoloUfficio!.ruolo === "operatore" ? ruoloUfficio!.ufficio : null,
+    }),
+    onSuccess: async () => { setRuoloUfficio(null); await aggiorna(); },
+  });
   const sceltaUffici = (uffici.data ?? []).filter((u) => u.attivo);
 
   return (
@@ -52,7 +59,10 @@ export function Utenti() {
                     <div className="riga">
                       <button type="button" className="btn secondario piccolo" onClick={() => setPassword(u)}>Reimposta password</button>
                       {u.id !== me?.utente.id && (
-                        <button type="button" className="btn secondario piccolo" onClick={() => attiva.mutate({ id: u.id, attivo: !u.attivo })}>{u.attivo ? "Disattiva" : "Riattiva"}</button>
+                        <>
+                          <button type="button" className="btn secondario piccolo" onClick={() => { cambiaRuoloUfficio.reset(); setRuoloUfficio({ utente: u, ruolo: u.ruolo, ufficio: u.ufficio?.id ?? "" }); }}>Ruolo e ufficio</button>
+                          <button type="button" className="btn secondario piccolo" onClick={() => attiva.mutate({ id: u.id, attivo: !u.attivo })}>{u.attivo ? "Disattiva" : "Riattiva"}</button>
+                        </>
                       )}
                     </div>
                   </td>
@@ -91,6 +101,34 @@ export function Utenti() {
         <MessaggioErrore errore={crea.error} />
         <div><button type="submit" className="btn" disabled={crea.isPending}>Crea utente</button></div>
       </form>
+
+      {ruoloUfficio && (
+        <Dialogo titolo={`Ruolo e ufficio di ${ruoloUfficio.utente.nome_visualizzato}`} onChiudi={() => setRuoloUfficio(null)}>
+          <form className="pila" onSubmit={(e) => { e.preventDefault(); cambiaRuoloUfficio.mutate(); }}>
+            <div className="campo">
+              <label htmlFor="ru-ruolo">Ruolo</label>
+              <select id="ru-ruolo" value={ruoloUfficio.ruolo} onChange={(e) => setRuoloUfficio({ ...ruoloUfficio, ruolo: e.target.value as Ruolo })}>
+                {RUOLI.map((r) => <option key={r} value={r}>{ETICHETTA_RUOLO[r]}</option>)}
+              </select>
+            </div>
+            {ruoloUfficio.ruolo === "operatore" && (
+              <div className="campo">
+                <label htmlFor="ru-uff">Ufficio</label>
+                <select id="ru-uff" value={ruoloUfficio.ufficio} onChange={(e) => setRuoloUfficio({ ...ruoloUfficio, ufficio: e.target.value })} required>
+                  <option value="">Scegli…</option>
+                  {sceltaUffici.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+                </select>
+              </div>
+            )}
+            <div className="sottotitolo" style={{ fontSize: 14 }}>L'operatore vedrà solo le pratiche del nuovo ufficio. Le sessioni aperte dell'utente vengono chiuse.</div>
+            <MessaggioErrore errore={cambiaRuoloUfficio.error} />
+            <div className="riga">
+              <button type="submit" className="btn" disabled={cambiaRuoloUfficio.isPending || (ruoloUfficio.ruolo === "operatore" && !ruoloUfficio.ufficio)}>Salva</button>
+              <button type="button" className="btn secondario" onClick={() => setRuoloUfficio(null)}>Annulla</button>
+            </div>
+          </form>
+        </Dialogo>
+      )}
 
       {password && (
         <Dialogo titolo={`Reimposta la password di ${password.nome_visualizzato}`} onChiudi={() => setPassword(null)}>

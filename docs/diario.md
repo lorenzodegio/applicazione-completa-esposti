@@ -125,3 +125,21 @@ Le decisioni di prodotto stabili finiscono anche in `backend/api/README.md` («D
   (SMI-07, N/A), valutazioni ATS (GES-06: atteso elenco vuoto), registro generale (REG-04 via `psql`).
 - **Esiti**: copia personale della checklist e riepilogo in `docs/collaudo/esiti-<nome>.md`; modello di
   issue `.github/ISSUE_TEMPLATE/collaudo.yml` (etichetta `collaudo`).
+
+## 2026-11-30 — riparazione dopo i commit diretti in dev (coordinatore)
+
+- **Migrazione doppia**: `0002_rinomina_utente_gestore_delle_pratiche` (Khalil) aveva lo stesso numero di
+  `0002_registro_immutabile…`: due teste, l'API non partiva. Rinumerata `0007` dopo `0006`, contenuto
+  invariato. Verificata su database vuoto (upgrade, downgrade a 0006 e a base, di nuovo upgrade) e su
+  database con la demo creata alla 0006 con il vecchio nome utente (upgrade rinomina, downgrade riporta).
+- **Rami**: Khalil aveva portato il lavoro direttamente in `dev`; `backend`, `frontend` e `lorenzo`
+  riallineati a `dev` per avanzamento rapido (nessuna storia riscritta). Dal suo commit non ancora in
+  `dev` presa solo la modifica a `scripts/ripara-accessi.bat` (applica le migrazioni prima di riparare
+  gli accessi: sensata, ora che la migrazione è in coda alla catena); non i file `.bak` né la sua
+  rinumerazione `0007`/`0008`, sostituita dalla nostra.
+- **File di collaudo di Khalil** rinominati senza spazi: `checklist-khalil.md`, `esiti-khalil.md`.
+- **AMM-07 (issue #1)**: il server permetteva già di cambiare ruolo e ufficio (`PATCH /utenti/{id}`), ma
+  la pagina non lo offriva. Aggiunto il dialogo «Ruolo e ufficio» in Utenti; il registro `utente.modifica`
+  porta ora ruolo e ufficio di prima e di dopo (solo codici e id). Le sessioni dell'utente si chiudono,
+  come già per ruolo e disattivazione. Test di server (perimetro delle pratiche, sessioni, registro,
+  ufficio disattivato, solo amministratore) e di interfaccia.
