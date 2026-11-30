@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     # importazione in blocco: radice fissa (montata in sola lettura); dal browser si sceglie solo una sua
     # sottocartella, mai un percorso libero. Vuota = importazione non configurata.
     import_radice: str = ""
+    import_file_per_giro: int = 20   # il worker scorre un lotto a blocchi, alternando con le analisi
 
 
 @lru_cache

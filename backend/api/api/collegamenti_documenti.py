@@ -39,6 +39,7 @@ FINESTRA_LUOGO = dt.timedelta(days=183)          # 6 mesi
 BLOCCO_RICALCOLO = 727_001                       # pg_advisory_xact_lock: un ricalcolo alla volta
 STATI_UMANI = (SC.confermato, SC.rimosso)
 STATI_CHE_UNISCONO = (SC.automatico, SC.confermato)
+MAX_ID_NEL_REGISTRO = 50                          # nel registro: conteggi e al massimo 50 id
 
 
 # --- normalizzazione dei luoghi -----------------------------------------------------------------
@@ -91,6 +92,7 @@ class Doc:
     comune: str = ""
     luogo: str = ""
     citazioni: list[Cit] = field(default_factory=list)
+    ufficio_id: uuid.UUID | None = None
 
     @property
     def ordine(self) -> tuple:
@@ -106,10 +108,11 @@ def _data(v) -> dt.date | None:
 
 def carica_documenti(db: Session) -> dict[uuid.UUID, Doc]:
     docs: dict[uuid.UUID, Doc] = {}
-    for did, pid, tipo, caricato, canale in db.execute(
-            select(Documento.id, Documento.pratica_id, Documento.tipo_documento, Documento.caricato_il, Pratica.canale)
+    for did, pid, tipo, caricato, canale, ufficio in db.execute(
+            select(Documento.id, Documento.pratica_id, Documento.tipo_documento, Documento.caricato_il, Pratica.canale,
+                   Pratica.ufficio_id)
             .join(Pratica, Pratica.id == Documento.pratica_id)):
-        docs[did] = Doc(did, pid, canale == Canale.importazione_storica, tipo, None, caricato)
+        docs[did] = Doc(did, pid, canale == Canale.importazione_storica, tipo, None, caricato, ufficio_id=ufficio)
     # ultimo risultato di ogni documento: data, comune e luogo della scheda
     for did, data_doc, comune, luogo in db.execute(text("""
             SELECT DISTINCT ON (documento_id) documento_id, scheda->'data_doc'->>'valore',
@@ -218,13 +221,15 @@ class EsitoRicalcolo:
     pratiche_unite: int = 0                                      # pratiche svuotate in questo ricalcolo
     documenti_spostati: int = 0
     gruppi_con_pratica_viva: int = 0                             # collegati ma non spostati
+    gruppi_con_uffici_diversi: int = 0                           # storiche di uffici diversi: non spostati
     elenco_nuovi: list[dict] = field(default_factory=list)
     unioni: list[dict] = field(default_factory=list)
 
     def conteggi(self) -> dict:
         return {"documenti": self.documenti, "nuovi": self.nuovi, "aggiornati": self.aggiornati, "tolti": self.tolti,
                 "intoccati_persona": self.intoccati_persona, "pratiche_unite": self.pratiche_unite,
-                "documenti_spostati": self.documenti_spostati, "gruppi_con_pratica_viva": self.gruppi_con_pratica_viva}
+                "documenti_spostati": self.documenti_spostati, "gruppi_con_pratica_viva": self.gruppi_con_pratica_viva,
+                "gruppi_con_uffici_diversi": self.gruppi_con_uffici_diversi}
 
 
 def _ora() -> dt.datetime:
@@ -297,8 +302,8 @@ def ricalcola(db: Session, *, utente_id: uuid.UUID | None = None, motivo: str = 
     if documenti is None or esito.nuovi or esito.tolti or esito.aggiornati:
         registra(db, utente_id=utente_id, azione="collegamenti.ricalcola", oggetto_tipo="archivio",
                  oggetto_id=str(importazione_id) if importazione_id else None,
-                 dettagli={"motivo": motivo, **esito.conteggi(), "nuovi_collegamenti": esito.elenco_nuovi,
-                           "unioni": esito.unioni,
+                 dettagli={"motivo": motivo, **esito.conteggi(),
+                           "id_nuovi": [x["id"] for x in esito.elenco_nuovi][:MAX_ID_NEL_REGISTRO],
                            **({"importazione_id": str(importazione_id)} if importazione_id else {})})
     return esito
 
@@ -326,14 +331,23 @@ def _unisci_storiche(db: Session, docs: dict[uuid.UUID, Doc], prot: dict[Chiave,
         pratiche = {d.pratica_id for d in elenco}
         if len(pratiche) < 2:
             continue
+        # uffici diversi (decisione del coordinatore): collegamento visibile, nessuno spostamento
+        uffici = {d.ufficio_id for d in elenco if d.ufficio_id is not None}
+        if len(uffici) > 1:
+            esito.gruppi_con_uffici_diversi += 1
+            continue
         esposti = sorted((d for d in elenco if d.tipo == "esposto"), key=lambda d: d.ordine)
         destinazione = (esposti[0] if esposti else min(elenco, key=lambda d: d.ordine)).pratica_id
-        _sposta(db, destinazione, sorted(pratiche - {destinazione}), esito, utente_id)
+        _sposta(db, destinazione, sorted(pratiche - {destinazione}), esito, utente_id,
+                ufficio_id=next(iter(uffici), None))
 
 
 def _sposta(db: Session, destinazione: uuid.UUID, sorgenti: list[uuid.UUID], esito: EsitoRicalcolo,
-            utente_id: uuid.UUID | None) -> None:
+            utente_id: uuid.UUID | None, *, ufficio_id: uuid.UUID | None = None) -> None:
     dest = db.execute(select(Pratica).where(Pratica.id == destinazione).with_for_update(of=Pratica)).scalar_one()
+    ufficio_preso = None
+    if ufficio_id is not None and dest.ufficio_id is None:   # la pratica che resta prende l'ufficio di chi lo ha
+        dest.ufficio_id = ufficio_preso = ufficio_id
     spostati = db.execute(select(Documento.id).where(Documento.pratica_id.in_(sorgenti))).scalars().all()
     db.execute(update(Documento).where(Documento.pratica_id.in_(sorgenti)).values(pratica_id=destinazione))
     db.execute(update(LavoroMotore).where(LavoroMotore.documento_id.in_(spostati)).values(pratica_id=destinazione))
@@ -356,7 +370,8 @@ def _sposta(db: Session, destinazione: uuid.UUID, sorgenti: list[uuid.UUID], esi
     dest.aggiornata_il = ora
     registra(db, utente_id=utente_id, azione="pratica.unisci", oggetto_tipo="pratica", oggetto_id=dest.id,
              pratica_id=dest.id, dettagli={"pratiche_svuotate": [str(s) for s in sorgenti],
-                                           "documenti_spostati": len(spostati)})
+                                           "documenti_spostati": len(spostati),
+                                           **({"ufficio_id": str(ufficio_preso)} if ufficio_preso else {})})
     esito.pratiche_unite += len(sorgenti)
     esito.documenti_spostati += len(spostati)
     esito.unioni.append({"pratica": str(destinazione), "svuotate": [str(s) for s in sorgenti],

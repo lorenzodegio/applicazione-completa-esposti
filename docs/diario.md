@@ -223,3 +223,37 @@ Le decisioni di prodotto stabili finiscono anche in `backend/api/README.md` («D
 - **Migrazione 0008** in coda alla catena; upgrade e downgrade provati su database vuoto e con dati (il
   downgrade riporta le storiche al canale `import_cartella` e cancella lotti, protocolli e collegamenti tra
   documenti; poi di nuovo upgrade, downgrade a base, upgrade).
+
+## 2026-11-30 — correzioni dopo la revisione di R (Agente A, ramo `lorenzo`)
+
+- **Estensioni nei conteggi (B1)**: si riporta un'estensione solo se ha la forma `.[a-z0-9]{1,8}` **e** è un tipo
+  di file noto (elenco in `importazione.py`); tutto il resto conta come «(altra)», i file senza estensione come
+  «(senza estensione)». Più stretto della sola forma chiesta da R: «relazione.Bianchi» ha la forma di
+  un'estensione ma è un pezzo di nome. Gli altri testi del lotto e del registro sono codici, numeri e id.
+- **Nomi non UTF-8 e guasti su un file (B2)**: nome del file e titolo normalizzati (`os.fsencode` +
+  `errors="replace"`); qualunque errore su un file si annulla, si conta (`errore_file`, `nome_non_valido`,
+  `lettura`, `archivio`) e il lotto prosegue; nel log solo id del lotto, posizione e tipo dell'eccezione.
+  Le sottocartelle con nome non UTF-8 non si offrono nella pagina.
+- **Nascosti (D1)**: file e cartelle che cominciano con «.» dentro la cartella scelta non si importano e si
+  contano come «(nascosto)»; non entrano nel numero di file mostrato nella pagina.
+- **Ordine dei lock (D2)**: conferma/rimozione di un collegamento e salvataggio di un risultato del motore
+  prendono **prima** il lock del ricalcolo, poi le righe, come il ricalcolo. La chiusura di un lotto è in
+  try/except con rollback: un errore non fa uscire il worker dal giro, si riprova al giro dopo.
+- **Doppioni simultanei (D3)**: `pg_advisory_xact_lock(727003, hashtext(sha256))` attorno a controllo e
+  inserimento, sia nel caricamento a mano sia nella scansione. Niente indice unico: un database di sviluppo
+  usato per il collaudo prima della deduplica può già contenere documenti identici, e la migrazione fallirebbe.
+- **Scansione a blocchi (S1)**: il worker scorre `ESPOSTI_IMPORT_FILE_PER_GIRO` file (20) per giro, poi un
+  lavoro del motore, poi il blocco dopo. Ogni file si chiude con un commit che contiene documento **e**
+  conteggi: la ripresa riparte dal file dopo l'ultimo salvato (prima ripartiva da capo); «importazione.inizia»
+  si registra solo all'avvio e alla ripresa di un lotto in errore. Conseguenza: un file presente due volte nella
+  cartella e **già in archivio da un altro lotto** conta due volte come «già presente» (non più una come
+  «doppione nel lotto»): reimportare `lotto1` dà ora 53 già presenti. La **prova** non scrive nulla e resta
+  in un solo giro (i doppioni li riconosce in memoria).
+- **Uffici diversi (S2, decisione del coordinatore)**: due pratiche storiche si uniscono solo se hanno lo stesso
+  ufficio o se al più una ne ha uno; la pratica che resta prende l'ufficio (nel registro `pratica.unisci`);
+  con uffici diversi il collegamento si vede ma i documenti non si spostano (`gruppi_con_uffici_diversi`).
+- **Registro del ricalcolo (S3)**: solo conteggi e al massimo 50 id dei collegamenti nuovi (`id_nuovi`); le
+  unioni restano nelle righe `pratica.unisci` / `pratica.svuota`.
+- **Nomi delle sottocartelle (S4)**: in `docs/avvio.md` l'indicazione di usare nomi neutri (`lotto-2026-12`).
+- **Prova automatica della migrazione (S5)**: nella suite backend, su un database creato apposta, head → dati
+  storici e collegamenti → 0007 → head.

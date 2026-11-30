@@ -2,7 +2,7 @@
  * Importazione in blocco nel browser, contro lo stack vero (worker + finto motore via HTTP).
  * I lotti sono quelli SINTETICI di docs/collaudo/lotti (montati in sola lettura come radice /import); il finto
  * motore risponde con i dati del loro indice per impronta (docs/collaudo/genera_lotti.py). Attesi: lotto1 = 52
- * documenti in 20 pratiche; lotto1 di nuovo = nessun documento nuovo; lotto2 = 5 documenti, 21 pratiche.
+ * documenti in 20 pratiche; lotto1 di nuovo = nessun documento nuovo (53 già presenti, copia compresa); lotto2 = 5 documenti, 21 pratiche.
  * Gira dopo percorso-completo.spec.ts (ordine alfabetico), per non rallentarne la coda.
  */
 import { expect, test, type Page } from "@playwright/test";
@@ -64,7 +64,7 @@ test("lo stesso lotto importato di nuovo: nessun documento e nessuna analisi in 
   await accedi(page, "admin");
   const lotto = await importa(page, "lotto1");
   await expect(conteggio(lotto, "Importati")).toHaveText("0");
-  await expect(conteggio(lotto, "Già presenti")).toHaveText("52");
+  await expect(conteggio(lotto, "Già presenti")).toHaveText("53");     // anche la copia in copie/
   await expect(lotto).toContainText("0 concluse su 0");
   await expect(lotto).toContainText("pratiche unite 0 · nuovi 0");
 });

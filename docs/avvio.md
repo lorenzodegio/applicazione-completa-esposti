@@ -120,7 +120,11 @@ con l'**indice per impronta** `docs/collaudo/lotti/finto_motore.json` (montato n
 `MOTORE_FINTO_INDICE`), che riporta gli stessi dati stampati nei PDF. Si rigenerano tutti insieme con
 `scripts/genera-lotto-sintetico.sh`.
 
-Con il **motore vero** e una cartella di documenti (montata sempre in sola lettura, mai nel repository):
+Con il **motore vero** e una cartella di documenti (montata sempre in sola lettura, mai nel repository).
+I nomi delle **sottocartelle** li vede l'amministratore nella pagina e restano nel lotto: usare nomi neutri
+(per esempio `lotto-2026-12`), mai nomi di persone, indirizzi o protocolli. I nomi dei file invece non escono
+mai: nei conteggi le estensioni sono solo tipi di file noti (le altre contano come «(altra)»), i file nascosti
+(`._…`, `.cartella/…`) si saltano come «(nascosto)».
 
 ```
 IMPORT_DIR=/percorso/della/cartella DEMO=0 MOTORE_URL=http://motore:8080 docker compose up -d
@@ -129,8 +133,10 @@ docker compose exec worker python -m api.importa cartella <sottocartella>
 ```
 
 Il motore analizza un documento alla volta (minuti per documento con le scansioni): `python -m api.importa stato`
-o la pagina dicono a che punto è. Un'interruzione non fa danni: rilanciando lo stesso comando (o riavviando il
-worker) il lotto riparte e salta ciò che è già importato. Nel lotto, nella pagina e nel registro solo conteggi.
+o la pagina dicono a che punto è. Il worker scorre il lotto a blocchi di `ESPOSTI_IMPORT_FILE_PER_GIRO` file
+(default 20) alternandoli con le analisi, così la coda del motore (anche per i caricamenti a mano) non si ferma.
+Un'interruzione non fa danni: rilanciando lo stesso comando (o riavviando il worker) il lotto riparte dal file
+successivo all'ultimo salvato. Nel lotto, nella pagina e nel registro solo conteggi.
 
 ## Prove
 

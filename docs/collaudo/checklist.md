@@ -1302,7 +1302,7 @@ Ruolo: `admin`, dopo AMM-09
 1. Importa ancora `lotto1`.
 2. Importa `lotto2`.
 
-**Atteso:** 1. «Importati 0», «Già presenti 52», «0 concluse su 0» (nessuna nuova analisi); 2. «Importati 5»,
+**Atteso:** 1. «Importati 0», «Già presenti 53» (anche la copia in `copie/`), «0 concluse su 0» (nessuna nuova analisi); 2. «Importati 5»,
 «Già presenti 1»; le pratiche storiche diventano 21 (i documenti nuovi completano quelle del primo lotto).
 
 Esito: [ ] OK  [ ] KO  [ ] N/A — Note:

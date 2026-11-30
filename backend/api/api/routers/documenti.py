@@ -19,6 +19,7 @@ from ..db import get_db
 from ..deps import smistatore_o_operatore, solo_smistatore
 from ..enums import Canale, Stato, StatoLavoro, TipoArchivio
 from ..collegamenti import id_visibili
+from ..importazione import blocca_impronta
 from ..models import CambioStato, Documento, LavoroMotore, Pratica, ProtocolloDocumento, Utente
 from ..numerazione import prossimo_numero
 from ..permessi import carica_pratica
@@ -68,6 +69,7 @@ def _salva_file(db: Session, archivio: ArchivioDocumenti, pratica: Pratica, f: U
 def _controlla_doppione(db: Session, archivio: ArchivioDocumenti, rif, nome: str, utente: Utente) -> None:
     """Un file con la stessa impronta di un documento già presente non diventa un secondo documento (né una
     seconda analisi): 409 con la pratica che lo contiene (per chi non la vede: solo numero, ufficio e stato)."""
+    blocca_impronta(db, rif.sha256)   # controllo e inserimento insieme: niente doppioni da richieste parallele
     esistente = db.execute(select(Documento).where(Documento.sha256 == rif.sha256)
                            .order_by(Documento.caricato_il).limit(1)).scalar_one_or_none()
     if esistente is None:

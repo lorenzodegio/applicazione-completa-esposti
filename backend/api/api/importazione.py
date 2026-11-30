@@ -7,22 +7,26 @@
   documenti di una nuova **pratica storica** (canale `importazione_storica`), in coda per il motore; gli altri
   formati si saltano e si contano per estensione. Un file con la stessa impronta di un documento già presente
   non crea nulla (né documento né analisi).
-- **Ripresa**: rilanciare un lotto interrotto riparte da capo sulla stessa cartella; la deduplica per sha256
-  salta ciò che è già stato importato, e i conteggi si rifanno (i file già importati da questo lotto contano
-  come importati, non come «già presenti»).
+- **Ripresa**: ogni file si chiude con un commit che contiene documento e conteggi; un lotto interrotto
+  riparte dal file successivo all'ultimo salvato (la deduplica per sha256 protegge comunque dai doppioni).
+- Il worker scorre il lotto **a blocchi** (ESPOSTI_IMPORT_FILE_PER_GIRO file per giro), alternando con le
+  analisi: la coda del motore non si ferma durante la scansione.
+- File e cartelle nascosti si saltano; nei conteggi le estensioni sono solo tipi noti, mai frammenti di nomi.
 - Quando le analisi del lotto sono concluse, il worker ricalcola i collegamenti su tutto l'archivio
   (`collegamenti_documenti.ricalcola`) e chiude il lotto.
 - Nel lotto e nel registro **solo conteggi**: mai nomi di file, protocolli o contenuti.
 """
 import datetime as dt
 import hashlib
+import json
 import logging
 import mimetypes
 import os
+import re
 import uuid
 from pathlib import Path, PurePosixPath
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from documenti import ArchivioDocumenti, ErroreArchivio
@@ -46,8 +50,7 @@ FORMATI = {
 }
 BLOCCO_IMPORTAZIONE = 727_002            # pg_try_advisory_lock: un lotto alla volta, anche tra worker e comando
 PROFONDITA_CARTELLE = 3                  # sottocartelle elencate per la scelta
-OGNI_N_FILE = 10                         # ogni quanti file si salvano i conteggi (avanzamento)
-SENZA_ESTENSIONE = "(senza estensione)"
+BLOCCO_IMPRONTA = 727_003                # pg_advisory_xact_lock(BLOCCO_IMPRONTA, hashtext(sha256)): doppioni
 
 
 class ErroreCartella(Exception):
@@ -75,6 +78,15 @@ def _nascosta(nome: str) -> bool:
     return nome.startswith(".")
 
 
+def _utf8(nome: str) -> bool:
+    """Una cartella con un nome non UTF-8 non si offre (non si potrebbe nemmeno scegliere dal browser)."""
+    try:
+        nome.encode("utf-8")
+        return True
+    except UnicodeEncodeError:
+        return False
+
+
 def elenca_cartelle() -> list[dict]:
     """Sottocartelle della radice (fino a PROFONDITA_CARTELLE livelli), senza link simbolici né cartelle
     nascoste, con il numero di file (anche nelle sottocartelle). Percorsi relativi, con «/»."""
@@ -86,12 +98,12 @@ def elenca_cartelle() -> list[dict]:
         attuale = Path(cartella)
         livello = len(attuale.relative_to(base).parts)
         sottocartelle[:] = sorted(d for d in sottocartelle
-                                  if not _nascosta(d) and not (attuale / d).is_symlink())
+                                  if not _nascosta(d) and not (attuale / d).is_symlink() and _utf8(d))
         if livello >= PROFONDITA_CARTELLE:
             sottocartelle[:] = []
         if livello == 0:
             continue
-        out.append({"cartella": attuale.relative_to(base).as_posix(), "file": sum(1 for _ in file_della_cartella(attuale))})
+        out.append({"cartella": attuale.relative_to(base).as_posix(), "file": sum(1 for _, nascosto in file_della_cartella(attuale) if not nascosto)})
     return sorted(out, key=lambda c: c["cartella"])
 
 
@@ -121,17 +133,43 @@ def risolvi(cartella: str) -> Path:
 
 
 def file_della_cartella(cartella: Path):
-    """Tutti i file regolari, in ordine, anche nelle sottocartelle; i link simbolici si ignorano."""
+    """Tutti i file regolari, in ordine, anche nelle sottocartelle, come (percorso, nascosto). Nascosto: il
+    nome del file o di una cartella intermedia comincia con «.» (es. `._a.pdf` di macOS, `.cartella/b.pdf`):
+    non si importa, si conta tra i saltati. I link simbolici si ignorano."""
     for dirpath, dirnames, filenames in os.walk(cartella, followlinks=False):
         dirnames[:] = sorted(d for d in dirnames if not (Path(dirpath) / d).is_symlink())
+        sotto_nascosta = any(_nascosta(x) for x in Path(dirpath).relative_to(cartella).parts)
         for nome in sorted(filenames):
             p = Path(dirpath) / nome
             if not p.is_symlink() and p.is_file():
-                yield p
+                yield p, sotto_nascosta or _nascosta(nome)
+
+
+# Estensioni che si possono riportare nei conteggi (sono tipi di file, non pezzi di nomi). Tutto il resto, anche
+# se ha la forma di un'estensione («relazione.Bianchi», «Verbale 12.04.2025 Bianchi»), conta come «(altra)».
+ESTENSIONI_NOTE = {
+    ".pdf", ".doc", ".docx", ".rtf", ".odt", ".ott", ".txt", ".csv", ".tsv", ".xls", ".xlsx", ".ods", ".ppt",
+    ".pptx", ".odp", ".eml", ".msg", ".p7m", ".xml", ".html", ".htm", ".json", ".jpg", ".jpeg", ".png", ".gif",
+    ".bmp", ".tif", ".tiff", ".heic", ".webp", ".svg", ".zip", ".7z", ".rar", ".gz", ".tar", ".pages", ".numbers",
+    ".key", ".mp3", ".mp4", ".m4a", ".wav", ".avi", ".mov", ".db", ".ini", ".lnk", ".tmp", ".bak", ".log",
+}
+SENZA_ESTENSIONE = "(senza estensione)"
+ALTRA_ESTENSIONE = "(altra)"
+NASCOSTO = "(nascosto)"
+_FORMA_ESTENSIONE = re.compile(r"^\.[a-z0-9]{1,8}$")
 
 
 def estensione(p: Path) -> str:
-    return p.suffix.lower() or SENZA_ESTENSIONE
+    """Chiave per i conteggi: mai un frammento del nome del file."""
+    ext = p.suffix.lower()
+    if not ext:
+        return SENZA_ESTENSIONE
+    return ext if _FORMA_ESTENSIONE.match(ext) and ext in ESTENSIONI_NOTE else ALTRA_ESTENSIONE
+
+
+def nome_sicuro(p: Path) -> str:
+    """Nome del file in UTF-8 valido anche se sul disco non lo è (byte non UTF-8 → «�»)."""
+    return os.fsencode(p.name).decode("utf-8", errors="replace")
 
 
 def _sha256(p: Path) -> str:
@@ -140,6 +178,12 @@ def _sha256(p: Path) -> str:
         while blocco := f.read(1024 * 1024):
             h.update(blocco)
     return h.hexdigest()
+
+
+def blocca_impronta(db: Session, sha: str) -> None:
+    """Lock di transazione sull'impronta: controllo del doppione e inserimento del documento non si
+    sovrappongono (due caricamenti dello stesso file, o un caricamento durante una scansione)."""
+    db.execute(text("SELECT pg_advisory_xact_lock(:k, hashtext(:s))"), {"k": BLOCCO_IMPRONTA, "s": sha})
 
 
 # --- lotti ---------------------------------------------------------------------------------------
@@ -156,7 +200,7 @@ def crea_lotto(db: Session, *, cartella: str, prova: bool, utente_id: uuid.UUID 
 
 
 def riprendi_lotto(db: Session, lotto: Importazione, utente_id: uuid.UUID | None) -> None:
-    """Un lotto in errore torna in coda; uno in corso (interrotto) lo riprende comunque il worker."""
+    """Un lotto in errore torna in coda (riparte dal file dov'era); uno in corso lo riprende comunque il worker."""
     if lotto.stato == SI.errore:
         lotto.stato, lotto.esito, lotto.aggiornata_il = SI.in_coda, None, _ora()
     registra(db, utente_id=utente_id, azione="importazione.riprendi", oggetto_tipo="importazione",
@@ -187,38 +231,42 @@ class _Blocco:
             self.conn.close()
 
 
-def esegui_lotto(lotto_id: uuid.UUID, archivio: ArchivioDocumenti) -> bool:
-    """Scorre la cartella del lotto. False se un altro lotto è già in lavorazione (si riproverà)."""
+def esegui_lotto(lotto_id: uuid.UUID, archivio: ArchivioDocumenti, *, max_file: int | None = None) -> bool | None:
+    """Scorre la cartella del lotto: tutta (max_file=None, il comando) o un blocco di file (il worker, che così
+    alterna la scansione con le analisi). True = restano file da scorrere; False = scansione finita (o lotto
+    non più da scorrere); None = un altro processo sta già scorrendo un lotto."""
     blocco = _Blocco()
     if not blocco.preso:
         blocco.rilascia()
-        return False
+        return None
     try:
-        _scorri(lotto_id, archivio)
-        return True
+        while True:
+            altro = _scorri(lotto_id, archivio, max_file or 10**9)
+            if not altro or max_file is not None:
+                return altro
     finally:
         blocco.rilascia()
 
 
-def _salva_conteggi(db: Session, lotto: Importazione, conteggi: dict) -> None:
-    lotto.conteggi = {**conteggi, "saltati_per_formato": dict(conteggi["saltati_per_formato"]),
-                      "errori": dict(conteggi["errori"])}
-    lotto.aggiornata_il = _ora()
-    db.commit()
+def _copia(conteggi: dict) -> dict:
+    return json.loads(json.dumps(conteggi))   # un oggetto nuovo: il jsonb si riscrive
 
 
-def _scorri(lotto_id: uuid.UUID, archivio: ArchivioDocumenti) -> None:
+def _scorri(lotto_id: uuid.UUID, archivio: ArchivioDocumenti, max_file: int) -> bool:
+    """Un blocco di file, a partire da `file_esaminati`. Ogni file si conclude con un commit che contiene
+    insieme il documento importato e i conteggi aggiornati: dopo un'interruzione si riparte esattamente
+    dal file successivo all'ultimo salvato."""
     cfg = get_settings()
-    Sessione = get_sessionmaker()
-    with Sessione() as db:
+    with get_sessionmaker()() as db:
         lotto = db.get(Importazione, lotto_id)
         if lotto is None or lotto.stato not in (SI.in_coda, SI.in_corso):
-            return
-        ripresa = lotto.stato == SI.in_corso
-        lotto.stato, lotto.iniziata_il, lotto.aggiornata_il = SI.in_corso, lotto.iniziata_il or _ora(), _ora()
-        registra(db, utente_id=None, azione="importazione.inizia", oggetto_tipo="importazione", oggetto_id=lotto.id,
-                 dettagli={"ripresa": ripresa, "prova": lotto.prova})
-        db.commit()
+            return False
+        if lotto.stato == SI.in_coda:
+            ripresa = "file_esaminati" in (lotto.conteggi or {})
+            lotto.stato, lotto.iniziata_il, lotto.aggiornata_il = SI.in_corso, lotto.iniziata_il or _ora(), _ora()
+            registra(db, utente_id=None, azione="importazione.inizia", oggetto_tipo="importazione",
+                     oggetto_id=lotto.id, dettagli={"ripresa": ripresa, "prova": lotto.prova})
+            db.commit()
         try:
             base = risolvi(lotto.cartella or "")
             elenco = list(file_della_cartella(base))
@@ -227,64 +275,88 @@ def _scorri(lotto_id: uuid.UUID, archivio: ArchivioDocumenti) -> None:
             registra(db, utente_id=None, azione="importazione.errore", oggetto_tipo="importazione",
                      oggetto_id=lotto.id, dettagli={"codice": e.codice})
             db.commit()
-            return
+            return False
         chiave = "da_importare" if lotto.prova else "importati"
-        conteggi: dict = {"file_totali": len(elenco), "file_esaminati": 0, chiave: 0, "gia_presenti": 0,
-                          "doppioni_nel_lotto": 0, "saltati_per_formato": {}, "errori": {}}
-        _salva_conteggi(db, lotto, conteggi)
-        visti: set[str] = set()
+        conteggi: dict = _copia(lotto.conteggi) if "file_esaminati" in (lotto.conteggi or {}) else {
+            "file_totali": len(elenco), "file_esaminati": 0, chiave: 0, "gia_presenti": 0, "doppioni_nel_lotto": 0,
+            "saltati_per_formato": {}, "errori": {}}
+        conteggi["file_totali"] = len(elenco)
+        inizio = conteggi["file_esaminati"]
+        # la prova non scrive documenti: i doppioni nel lotto si riconoscono in memoria, quindi tutta in un giro
+        fine = len(elenco) if lotto.prova else min(len(elenco), inizio + max_file)
+        visti_in_prova: set[str] = set()
 
-        def errore(codice: str) -> None:
-            conteggi["errori"][codice] = conteggi["errori"].get(codice, 0) + 1
+        def conta(gruppo: str, voce: str) -> None:
+            conteggi[gruppo][voce] = conteggi[gruppo].get(voce, 0) + 1
 
-        for i, f in enumerate(elenco, 1):
-            conteggi["file_esaminati"] = i
+        for i in range(inizio, fine):
+            f, nascosto = elenco[i]
             ext = estensione(f)
-            if ext not in FORMATI:
-                conteggi["saltati_per_formato"][ext] = conteggi["saltati_per_formato"].get(ext, 0) + 1
-            else:
-                try:
+            try:
+                if nascosto:
+                    conta("saltati_per_formato", NASCOSTO)
+                elif ext not in FORMATI:
+                    conta("saltati_per_formato", ext)
+                else:
                     dimensione = f.stat().st_size
                     if dimensione == 0:
-                        errore("file_vuoto")
+                        conta("errori", "file_vuoto")
                     elif dimensione > cfg.max_mb_per_file * 1024 * 1024:
-                        errore("file_troppo_grande")
+                        conta("errori", "file_troppo_grande")
                     else:
                         sha = _sha256(f)
-                        if sha in visti:
-                            conteggi["doppioni_nel_lotto"] += 1
-                        else:
-                            visti.add(sha)
-                            esistente = db.execute(select(Documento.importazione_id).where(Documento.sha256 == sha)
-                                                   .order_by(Documento.caricato_il).limit(1)).first()
+                        blocca_impronta(db, sha)
+                        esistente = db.execute(select(Documento.importazione_id).where(Documento.sha256 == sha)
+                                               .order_by(Documento.caricato_il).limit(1)).first()
+                        if lotto.prova:
                             if esistente is not None:
-                                conteggi[chiave if esistente[0] == lotto.id else "gia_presenti"] += 1
-                            elif lotto.prova:
-                                conteggi[chiave] += 1
+                                conteggi["gia_presenti"] += 1
+                            elif sha in visti_in_prova:
+                                conteggi["doppioni_nel_lotto"] += 1
                             else:
-                                _importa_file(db, lotto, f, ext, sha, archivio)
+                                visti_in_prova.add(sha)
                                 conteggi[chiave] += 1
-                except OSError:
-                    db.rollback()
-                    errore("lettura")
-                except ErroreArchivio:
-                    db.rollback()
-                    errore("archivio")
-            if i % OGNI_N_FILE == 0:
-                _salva_conteggi(db, lotto, conteggi)
+                        elif esistente is not None:
+                            # importato da questo lotto in un file precedente: un doppione nella cartella
+                            conteggi["doppioni_nel_lotto" if esistente[0] == lotto.id else "gia_presenti"] += 1
+                        else:
+                            _importa_file(db, lotto, f, ext, sha, archivio)
+                            conteggi[chiave] += 1
+            except OSError:
+                db.rollback()
+                conta("errori", "lettura")
+            except ErroreArchivio:
+                db.rollback()
+                conta("errori", "archivio")
+            except UnicodeError:
+                db.rollback()
+                conta("errori", "nome_non_valido")
+            except Exception as e:   # un file non ferma il lotto; nel log solo il tipo dell'errore
+                db.rollback()
+                log.error("file non importato (lotto %s, posizione %d): %s", lotto_id, i + 1, type(e).__name__)
+                conta("errori", "errore_file")
+            conteggi["file_esaminati"] = i + 1
+            lotto.conteggi, lotto.aggiornata_il = _copia(conteggi), _ora()
+            db.commit()   # documento e conteggi insieme
 
+        lotto.conteggi, lotto.aggiornata_il = _copia(conteggi), _ora()
+        if fine < len(elenco):
+            db.commit()
+            return True
         lotto.stato = SI.concluso if lotto.prova else SI.in_analisi
         if lotto.prova:
             lotto.conclusa_il, lotto.esito = _ora(), "prova"
-        _salva_conteggi(db, lotto, conteggi)
         registra(db, utente_id=None, azione="importazione.scansione_conclusa", oggetto_tipo="importazione",
-                 oggetto_id=lotto.id, dettagli={"prova": lotto.prova, **lotto.conteggi})
+                 oggetto_id=lotto.id, dettagli={"prova": lotto.prova, **conteggi})
         db.commit()
+        return False
 
 
 def _importa_file(db: Session, lotto: Importazione, f: Path, ext: str, sha: str, archivio: ArchivioDocumenti) -> None:
-    """Un file = una pratica storica con un documento, in coda per il motore. Una transazione per file."""
-    pratica = Pratica(numero=prossimo_numero(db), protocollo=None, tipo="esposto", titolo=f.stem[:300] or "documento",
+    """Un file = una pratica storica con un documento, in coda per il motore. Il commit lo fa chi chiama."""
+    nome = nome_sicuro(f)
+    titolo = os.fsencode(f.stem).decode("utf-8", errors="replace")
+    pratica = Pratica(numero=prossimo_numero(db), protocollo=None, tipo="esposto", titolo=titolo[:300] or "documento",
                       comune=None, canale=Canale.importazione_storica, stato=Stato.IN_ANALISI)
     db.add(pratica)
     db.flush()
@@ -294,52 +366,64 @@ def _importa_file(db: Session, lotto: Importazione, f: Path, ext: str, sha: str,
                                               "importazione_id": str(lotto.id)})
     doc_id = uuid.uuid4()
     with open(f, "rb") as contenuto:
-        rif = archivio.salva(pratica.id, f.name, contenuto, id_documento=doc_id)
+        rif = archivio.salva(pratica.id, nome, contenuto, id_documento=doc_id)
     if rif.sha256 != sha:   # il file è cambiato durante la lettura: non si importa
         archivio.elimina(rif.id_archivio)
         raise OSError("impronta cambiata durante la lettura")
-    doc = Documento(id=doc_id, pratica_id=pratica.id, nome_file=f.name[:500], tipo_mime=FORMATI.get(ext)
-                    or mimetypes.guess_type(f.name)[0], dimensione=rif.dimensione, sha256=rif.sha256,
-                    archivio=TipoArchivio(rif.archivio), id_archivio=rif.id_archivio, caricato_da=None,
-                    caricato_il=_ora(), importazione_id=lotto.id)
-    db.add(doc)
-    db.flush()
-    pratica.documento_principale_id = doc.id
-    registra(db, utente_id=None, azione="documento.carica", oggetto_tipo="documento", oggetto_id=doc.id,
-             pratica_id=pratica.id, dettagli={"sha256": doc.sha256, "dimensione": doc.dimensione,
-                                              "importazione_id": str(lotto.id)})
-    accoda(db, doc, None)
-    db.commit()
+    try:
+        doc = Documento(id=doc_id, pratica_id=pratica.id, nome_file=nome[:500], tipo_mime=FORMATI.get(ext)
+                        or mimetypes.guess_type(nome)[0], dimensione=rif.dimensione, sha256=rif.sha256,
+                        archivio=TipoArchivio(rif.archivio), id_archivio=rif.id_archivio, caricato_da=None,
+                        caricato_il=_ora(), importazione_id=lotto.id)
+        db.add(doc)
+        db.flush()
+        pratica.documento_principale_id = doc.id
+        registra(db, utente_id=None, azione="documento.carica", oggetto_tipo="documento", oggetto_id=doc.id,
+                 pratica_id=pratica.id, dettagli={"sha256": doc.sha256, "dimensione": doc.dimensione,
+                                                  "importazione_id": str(lotto.id)})
+        accoda(db, doc, None)
+        db.flush()
+    except Exception:
+        archivio.elimina(rif.id_archivio)   # niente avanzi in archivio se il database rifiuta
+        raise
 
 
 def concludi_lotti_analizzati(db: Session) -> int:
-    """Lotti con tutte le analisi chiuse: ricalcolo dei collegamenti su tutto l'archivio, poi «concluso»."""
+    """Lotti con tutte le analisi chiuse: ricalcolo dei collegamenti su tutto l'archivio, poi «concluso».
+    Un errore su un lotto non ferma il worker: si annulla e si riprova al giro successivo."""
     fatti = 0
-    for lotto in db.execute(select(Importazione).where(Importazione.stato == SI.in_analisi)
-                            .order_by(Importazione.avviata_il)).scalars().all():
-        analisi = analisi_del_lotto(db, lotto.id)
-        if analisi["in_coda"] or analisi["in_corso"]:
-            continue
-        esito = ricalcola(db, motivo="lotto", importazione_id=lotto.id)
-        lotto.conteggi = {**lotto.conteggi, "analisi": analisi, "collegamenti": esito.conteggi()}
-        lotto.stato, lotto.conclusa_il, lotto.aggiornata_il, lotto.esito = SI.concluso, _ora(), _ora(), "ok"
-        registra(db, utente_id=None, azione="importazione.conclusa", oggetto_tipo="importazione",
-                 oggetto_id=lotto.id, dettagli={"analisi": analisi, "collegamenti": esito.conteggi()})
-        db.commit()
-        fatti += 1
+    for lotto_id in db.execute(select(Importazione.id).where(Importazione.stato == SI.in_analisi)
+                               .order_by(Importazione.avviata_il)).scalars().all():
+        try:
+            lotto = db.get(Importazione, lotto_id)
+            analisi = analisi_del_lotto(db, lotto.id)
+            if analisi["in_coda"] or analisi["in_corso"]:
+                continue
+            esito = ricalcola(db, motivo="lotto", importazione_id=lotto.id)
+            lotto.conteggi = {**lotto.conteggi, "analisi": analisi, "collegamenti": esito.conteggi()}
+            lotto.stato, lotto.conclusa_il, lotto.aggiornata_il, lotto.esito = SI.concluso, _ora(), _ora(), "ok"
+            registra(db, utente_id=None, azione="importazione.conclusa", oggetto_tipo="importazione",
+                     oggetto_id=lotto.id, dettagli={"analisi": analisi, "collegamenti": esito.conteggi()})
+            db.commit()
+            fatti += 1
+        except Exception as e:
+            db.rollback()
+            log.error("chiusura del lotto %s non riuscita: %s", lotto_id, type(e).__name__)
     return fatti
 
 
-def gestisci_importazioni(archivio: ArchivioDocumenti) -> None:
-    """Chiamata dal worker tra un lavoro e l'altro: lotti da scorrere (anche interrotti) e lotti da chiudere."""
+def gestisci_importazioni(archivio: ArchivioDocumenti) -> bool:
+    """Chiamata dal worker tra un lavoro e l'altro: un blocco di file del lotto in attesa (anche interrotto),
+    poi i lotti da chiudere. True = c'è ancora un lotto da scorrere (il worker non deve fermarsi)."""
+    altro = False
     with get_sessionmaker()() as db:
         attesa = db.execute(select(Importazione.id).where(Importazione.stato.in_([SI.in_corso, SI.in_coda]))
                             .order_by(Importazione.avviata_il, Importazione.id).limit(1)).scalar_one_or_none()
     if attesa is not None:
         try:
-            esegui_lotto(attesa, archivio)
-        except Exception:   # guasto imprevisto: il lotto va in errore e si riprende a mano (pagina o comando)
-            log.exception("importazione interrotta (lotto %s)", attesa)
+            altro = bool(esegui_lotto(attesa, archivio, max_file=get_settings().import_file_per_giro))
+        except Exception as e:   # guasto imprevisto: il lotto va in errore e si riprende a mano (pagina o comando)
+            log.error("importazione interrotta (lotto %s): %s", attesa, type(e).__name__)
             with get_sessionmaker()() as db:
                 lotto = db.get(Importazione, attesa)
                 if lotto is not None and lotto.stato == SI.in_corso:
@@ -349,3 +433,4 @@ def gestisci_importazioni(archivio: ArchivioDocumenti) -> None:
                     db.commit()
     with get_sessionmaker()() as db:
         concludi_lotti_analizzati(db)
+    return altro

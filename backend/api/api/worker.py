@@ -19,7 +19,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Callable
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from documenti import ArchivioDocumenti, ErroreArchivio, RiferimentoArchivio
@@ -32,7 +32,7 @@ from motore.contratto import Risultato
 from .archivio import get_archivio
 from .config import get_settings
 from .db import get_sessionmaker
-from .collegamenti_documenti import ricalcola
+from .collegamenti_documenti import BLOCCO_RICALCOLO, ricalcola
 from .enums import Canale, Stato, StatoImportazione, StatoLavoro
 from .importazione import gestisci_importazioni
 from .models import CambioStato, Documento, Importazione, LavoroMotore, Pratica, ProtocolloDocumento, RisultatoMotore
@@ -136,6 +136,9 @@ def _salva_risultato(db: Session, lavoro: LavoroMotore, doc: Documento, r: Risul
                      archivio: ArchivioDocumenti) -> Esito:
     if r.documento.id != str(doc.id) or r.documento.sha256 != doc.sha256:
         return _fallisci(db, lavoro, "risultato_non_coerente", False)
+    # prima di scrivere: il lock del ricalcolo dei collegamenti (che sposta documenti e blocca pratiche), così
+    # i due prendono i lock nello stesso ordine e non si bloccano a vicenda
+    db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": BLOCCO_RICALCOLO})
     # testo per pagina: accanto al documento in archivio, non nel database
     testo = json.dumps({"versione_contratto": r.versione_contratto, "documento_id": str(doc.id),
                         "sha256_documento": doc.sha256,
@@ -301,11 +304,12 @@ def esegui_coda(*, client: ClientMotore | None = None, archivio: ArchivioDocumen
     with get_sessionmaker()() as db:
         riprendi_interrotti(db)
     while True:
-        if importazioni:
-            gestisci_importazioni(archivio)
+        ancora_da_scorrere = gestisci_importazioni(archivio) if importazioni else False
         with get_sessionmaker()() as db:
             lavoro = prendi_prossimo(db)
             if lavoro is None:
+                if ancora_da_scorrere:   # coda vuota ma un lotto da scorrere: il prossimo blocco di file
+                    continue
                 return conteggi
             esito = elabora(db, lavoro, client=client, archivio=archivio, dormi=dormi)
         if esito.tipo == "occupato":

@@ -10,11 +10,11 @@ import datetime as dt
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from ..collegamenti import id_visibili
-from ..collegamenti_documenti import ricalcola
+from ..collegamenti_documenti import BLOCCO_RICALCOLO, ricalcola
 from ..db import get_db
 from ..deps import smistatore_o_operatore, solo_amministratore
 from ..enums import StatoCollegamentoDoc as SC, StatoImportazione as SI
@@ -105,6 +105,8 @@ def ricalcola_collegamenti(admin: Utente = Depends(solo_amministratore), db: Ses
 # --- decisioni delle persone sui collegamenti tra documenti -------------------------------------------
 
 def _carica(db: Session, utente: Utente, collegamento_id: uuid.UUID, *, entrambe: bool) -> CollegamentoDocumento:
+    # prima il lock del ricalcolo, poi le righe: lo stesso ordine del ricalcolo (niente stallo)
+    db.execute(text("SELECT pg_advisory_xact_lock(:k)"), {"k": BLOCCO_RICALCOLO})
     c = db.execute(select(CollegamentoDocumento).where(CollegamentoDocumento.id == collegamento_id)
                    .with_for_update()).scalar_one_or_none()
     if c is None:

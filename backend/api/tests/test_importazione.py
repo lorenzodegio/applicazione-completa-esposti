@@ -194,7 +194,8 @@ def test_lotto_gruppi_conteggi_e_seconda_importazione_senza_nuove_analisi(s, acc
     worker()
     l2 = lotto(admin, lid2)
     assert l2["stato"] == "concluso"
-    assert (l2["conteggi"]["importati"], l2["conteggi"]["gia_presenti"], l2["conteggi"]["doppioni_nel_lotto"]) == (0, 9, 1)
+    # anche la copia di e1 è già presente in archivio (da un altro lotto): «già presente», non «doppione nel lotto»
+    assert (l2["conteggi"]["importati"], l2["conteggi"]["gia_presenti"], l2["conteggi"]["doppioni_nel_lotto"]) == (0, 10, 0)
     assert l2["analisi"] == {"in_coda": 0, "in_corso": 0, "completato": 0, "errore": 0}
     assert (db.execute(select(func.count()).select_from(Documento)).scalar_one(),
             db.execute(select(func.count()).select_from(LavoroMotore)).scalar_one()) == prima
@@ -267,7 +268,9 @@ def test_ripresa_dopo_un_interruzione_riparte_da_dove_era(s, accedi, radice, ind
     assert db.execute(select(func.count()).select_from(Documento).where(Documento.sha256.in_(shas))).scalar_one() == 7
     azioni = [r.azione for r in db.execute(select(RegistroAzioni).where(RegistroAzioni.oggetto_id == str(lid))
                                            .order_by(RegistroAzioni.id)).scalars()]
-    assert azioni.count("importazione.inizia") == 2 and azioni[-1] == "importazione.conclusa"
+    # ripreso dal file dopo l'ultimo salvato: nessuna nuova «inizia», nessun file contato due volte
+    assert azioni.count("importazione.inizia") == 1 and azioni[-1] == "importazione.conclusa"
+    assert l["conteggi"]["file_esaminati"] == 7 and l["conteggi"]["doppioni_nel_lotto"] == 0
 
 
 def test_lotto_in_errore_si_riprende_a_mano(s, accedi, radice, indice, worker, db):
@@ -373,7 +376,7 @@ def test_permessi_delle_storiche_e_niente_smistamento_ne_inbox(s, accedi, radice
     lid = uuid.UUID(importa(accedi(s["admin"]), "perm")["id"])
     smi, op, op_b = accedi(s["smi"]), accedi(s["op"]), accedi(s["op_b"])
     # durante l'analisi: IN_ANALISI, ma né in Smistamento né in Inbox
-    assert modulo_importazione.esegui_lotto(lid, get_archivio())          # solo la scansione, analisi in coda
+    assert modulo_importazione.esegui_lotto(lid, get_archivio()) is False   # scansione finita, analisi in coda
     p = pratica_di(db, f)
     assert p.stato == Stato.IN_ANALISI and smi.get(f"{P}/pratiche/{p.id}").json()["storica"] is True
     assert str(p.id) not in {r["id"] for r in smi.get(f"{P}/smistamento?per_page=100").json()["items"]}
@@ -571,6 +574,10 @@ def test_ricalcolo_regge_500_documenti_in_pochi_secondi(db):
     db.commit()
     secondo = time.monotonic() - inizio
     assert di_nuovo.nuovi == {} and di_nuovo.pratiche_unite == 0
+    # nel registro solo conteggi e al più 50 id
+    reg = db.execute(select(RegistroAzioni).where(RegistroAzioni.azione == "collegamenti.ricalcola")
+                     .order_by(RegistroAzioni.id.desc()).offset(1).limit(1)).scalar_one().dettagli
+    assert len(reg["id_nuovi"]) == 50 and "nuovi_collegamenti" not in reg and "unioni" not in reg
     assert primo < 10 and secondo < 10, (primo, secondo)
 
 
@@ -583,3 +590,256 @@ def test_ricalcolo_regge_500_documenti_in_pochi_secondi(db):
 ])
 def test_normalizzazione_dei_luoghi(a, ca, b, cb, uguali):
     assert (normalizza_luogo(a, ca) == normalizza_luogo(b, cb)) is uguali
+
+
+# --- correzioni dopo la revisione (R) ---------------------------------------------------------------------
+
+def _ultimo_lotto(db, cartella: str) -> Importazione:
+    db.expire_all()
+    return db.execute(select(Importazione).where(Importazione.cartella == cartella)
+                      .order_by(Importazione.avviata_il.desc()).limit(1)).scalar_one()
+
+
+def _registro_del_lotto(db, lid) -> str:
+    return json.dumps([r.dettagli for r in db.execute(select(RegistroAzioni).where(
+        RegistroAzioni.oggetto_id == str(lid))).scalars()])
+
+
+def test_b1_nei_conteggi_nessun_frammento_di_nome(s, accedi, radice, indice, worker, db):
+    d = radice / "nomi"
+    scrivi(d, "esposto.pdf", indice, protocolli=[prot(num(), 2024)])
+    for nome in ("Verbale 12.04.2025 Bianchi", "Esposto sig. Rossi", "relazione.Bianchi", "foto.JPG", "LEGGIMI"):
+        (d / nome).write_bytes(b"sintetico")
+    lid = importa(accedi(s["admin"]), "nomi")["id"]
+    worker()
+    l = _ultimo_lotto(db, "nomi")
+    assert l.conteggi["saltati_per_formato"] == {"(altra)": 3, ".jpg": 1, "(senza estensione)": 1}
+    testo = json.dumps(l.conteggi) + _registro_del_lotto(db, lid)
+    assert not any(x in testo.lower() for x in ("bianchi", "rossi", "leggimi", "verbale"))
+
+
+def test_b2_nome_non_utf8_e_guasto_su_un_file_non_fermano_il_lotto(s, accedi, radice, indice, worker, db,
+                                                                   monkeypatch, caplog):
+    d = radice / "byte"
+    d.mkdir()
+    strano = d / os.fsdecode(b"esposto_\xe9t\xe9.pdf")             # nome con byte non UTF-8
+    strano.write_bytes(f"sintetico {uuid.uuid4()}".encode())
+    indice[hashlib.sha256(strano.read_bytes()).hexdigest()] = {"tipo": "esposto", "protocolli": [prot(num(), 2024)]}
+    rotto = scrivi(d, "rotto_Bianchi.pdf", indice, protocolli=[prot(num(), 2024)])
+    buono = scrivi(d, "zeta.pdf", indice, protocolli=[prot(num(), 2024)])
+    originale = modulo_importazione._importa_file
+
+    def guasto(db_, lotto_, f, *a, **k):
+        if f.name.startswith("rotto"):
+            raise ValueError("guasto sintetico con il nome rotto_Bianchi.pdf")
+        return originale(db_, lotto_, f, *a, **k)
+    monkeypatch.setattr(modulo_importazione, "_importa_file", guasto)
+    importa(accedi(s["admin"]), "byte")
+    with caplog.at_level("ERROR"):
+        worker()
+    l = _ultimo_lotto(db, "byte")
+    assert l.stato == SI.concluso and l.conteggi["importati"] == 2 and l.conteggi["errori"] == {"errore_file": 1}
+    doc = db.execute(select(Documento).where(Documento.sha256 == hashlib.sha256(strano.read_bytes()).hexdigest())).scalar_one()
+    assert doc.nome_file == "esposto_�t�.pdf" and pratica_di(db, strano).titolo == "esposto_�t�"
+    assert pratica_di(db, buono).storica
+    assert "ValueError" in caplog.text and "Bianchi" not in caplog.text and "rotto" not in caplog.text
+    assert db.execute(select(Documento).where(Documento.sha256 == hashlib.sha256(rotto.read_bytes()).hexdigest())).first() is None
+
+
+def test_d1_file_e_cartelle_nascosti_non_si_importano(s, accedi, radice, indice, worker, db):
+    d = radice / "nascosti"
+    scrivi(d, "visibile.pdf", indice, protocolli=[prot(num(), 2024)])
+    nascosti = [scrivi(d, "._visibile.pdf", indice), scrivi(d / ".cartella", "b.pdf", indice)]
+    admin = accedi(s["admin"])
+    assert {"cartella": "nascosti", "file": 1} in admin.get(f"{P}/importazioni").json()["cartelle"]
+    importa(admin, "nascosti")
+    worker()
+    l = _ultimo_lotto(db, "nascosti")
+    assert l.conteggi["importati"] == 1 and l.conteggi["saltati_per_formato"] == {"(nascosto)": 2}
+    for f in nascosti:
+        assert db.execute(select(Documento).where(Documento.sha256 == hashlib.sha256(f.read_bytes()).hexdigest())).first() is None
+
+
+def test_d2_conferma_prende_prima_il_lock_del_ricalcolo(s, accedi, radice, indice, worker, db):
+    """Con il ricalcolo in corso (lock preso da un'altra connessione) la conferma aspetta senza tenere bloccata
+    la riga del collegamento: stesso ordine dei lock del ricalcolo, niente stallo."""
+    import threading
+    from sqlalchemy import text
+    from api.collegamenti_documenti import BLOCCO_RICALCOLO
+    from api.db import get_engine
+    luogo = f"via Stallo {uuid.uuid4().hex[:5]}"
+    a = scrivi(radice / "stallo", "a.pdf", indice, data="2024-03-01", luogo=luogo, protocolli=[prot(num(), 2024)])
+    b = scrivi(radice / "stallo", "b.pdf", indice, data="2024-04-01", luogo=luogo, protocolli=[prot(num(), 2024)])
+    importa(accedi(s["admin"]), "stallo")
+    worker()
+    [c] = collegamenti_tra(db, a, b)
+    smi = accedi(s["smi"])
+    with get_engine().connect() as ricalcolo:
+        ricalcolo.execute(text("SELECT pg_advisory_lock(:k)"), {"k": BLOCCO_RICALCOLO})
+        risposta = {}
+        t = threading.Thread(target=lambda: risposta.setdefault(
+            "r", smi.post(f"{P}/collegamenti-documenti/{c.id}/conferma")))
+        t.start()
+        time.sleep(1.0)
+        assert t.is_alive()                                           # aspetta il lock del ricalcolo…
+        with get_engine().connect() as altra:                         # …senza tenere la riga
+            altra.execute(text("SELECT id FROM collegamento_documento WHERE id = :i FOR UPDATE NOWAIT"), {"i": c.id})
+            altra.rollback()
+        ricalcolo.execute(text("SELECT pg_advisory_unlock(:k)"), {"k": BLOCCO_RICALCOLO})
+        ricalcolo.commit()
+        t.join(30)
+    assert risposta["r"].status_code == 200 and pratica_di(db, a).id == pratica_di(db, b).id
+
+
+def test_d2_un_errore_alla_chiusura_del_lotto_non_ferma_il_worker(s, accedi, radice, indice, worker, db, monkeypatch):
+    scrivi(radice / "chiusura", "a.pdf", indice, protocolli=[prot(num(), 2024)])
+    importa(accedi(s["admin"]), "chiusura")
+    chiamate = {"n": 0}
+    vero = modulo_importazione.ricalcola
+
+    def una_volta_rotto(*a, **k):
+        chiamate["n"] += 1
+        if chiamate["n"] == 1:
+            raise RuntimeError("guasto sintetico")
+        return vero(*a, **k)
+    monkeypatch.setattr(modulo_importazione, "ricalcola", una_volta_rotto)
+    worker()                                     # il primo tentativo fallisce, il worker va avanti
+    assert _ultimo_lotto(db, "chiusura").stato in (SI.in_analisi, SI.concluso)
+    worker()
+    assert _ultimo_lotto(db, "chiusura").stato == SI.concluso and chiamate["n"] >= 2
+
+
+def test_d3_due_caricamenti_simultanei_dello_stesso_file_un_solo_documento(s, accedi, db):
+    import threading
+    contenuto = f"simultaneo {uuid.uuid4()}".encode()
+    client = [accedi(s["smi"]), accedi(s["smi"])]
+    via = threading.Barrier(2)
+    esiti: list[int] = []
+
+    def carica_(c):
+        via.wait()
+        esiti.append(c.post(f"{P}/pratiche", files=[("files", ("x.pdf", contenuto, PDF))]).status_code)
+    fili = [threading.Thread(target=carica_, args=(c,)) for c in client]
+    for f in fili:
+        f.start()
+    for f in fili:
+        f.join(30)
+    assert sorted(esiti) == [201, 409]
+    sha = hashlib.sha256(contenuto).hexdigest()
+    assert db.execute(select(func.count()).select_from(Documento).where(Documento.sha256 == sha)).scalar_one() == 1
+
+
+def test_s1_il_worker_scorre_il_lotto_a_blocchi_alternando_con_le_analisi(s, accedi, radice, indice, db, monkeypatch):
+    monkeypatch.setattr(get_settings(), "import_file_per_giro", 3)
+    for i in range(7):
+        scrivi(radice / "blocchi", f"d{i}.pdf", indice, protocolli=[prot(num(), 2024)])
+    importa(accedi(s["admin"]), "blocchi")
+    assert modulo_importazione.gestisci_importazioni(get_archivio()) is True   # primo blocco: 3 file
+    l = _ultimo_lotto(db, "blocchi")
+    assert l.stato == SI.in_corso and l.conteggi["file_esaminati"] == 3 and l.conteggi["importati"] == 3
+    # tra un blocco e l'altro il worker analizza (anche i caricamenti a mano): un lavoro, poi il blocco dopo
+    ordine: list[str] = []
+    vero = modulo_importazione.esegui_lotto
+
+    def traccia(*a, **k):
+        ordine.append("blocco")
+        return vero(*a, **k)
+    monkeypatch.setattr(modulo_importazione, "esegui_lotto", traccia)
+    motore = MotoreHttp(http_client=TestClient(crea_app(indice=indice), base_url="http://finto"))
+    import api.worker as modulo_worker
+    vero_elabora = modulo_worker.elabora
+
+    def elabora(*a, **k):
+        ordine.append("analisi")
+        return vero_elabora(*a, **k)
+    monkeypatch.setattr(modulo_worker, "elabora", elabora)
+    esegui_coda(client=motore, archivio=get_archivio(), dormi=lambda s: None)
+    assert ordine[:4] == ["blocco", "analisi", "blocco", "analisi"]
+    l = _ultimo_lotto(db, "blocchi")
+    assert l.stato == SI.concluso and l.conteggi["importati"] == 7 and l.conteggi["analisi"]["completato"] == 7
+
+
+def test_s2_storiche_di_uffici_diversi_non_si_uniscono(s, accedi, radice, indice, worker, db):
+    luogo1, luogo2 = (f"via Uffici {uuid.uuid4().hex[:5]}" for _ in range(2))
+    a1 = scrivi(radice / "uffici", "a1.pdf", indice, data="2024-03-01", luogo=luogo1, protocolli=[prot(num(), 2024)])
+    b1 = scrivi(radice / "uffici", "b1.pdf", indice, data="2024-04-01", luogo=luogo1, protocolli=[prot(num(), 2024)])
+    a2 = scrivi(radice / "uffici", "a2.pdf", indice, data="2024-03-01", luogo=luogo2, protocolli=[prot(num(), 2024)])
+    b2 = scrivi(radice / "uffici", "b2.pdf", indice, data="2024-04-01", luogo=luogo2, protocolli=[prot(num(), 2024)])
+    importa(accedi(s["admin"]), "uffici")
+    worker()
+    smi = accedi(s["smi"])
+
+    def attribuisci(f, ufficio):
+        p = pratica_di(db, f)
+        assert smi.post(f"{P}/pratiche/{p.id}/assegnazione",
+                        json={"versione": p.versione, "ufficio_id": str(ufficio.id)}).status_code == 200
+    attribuisci(a1, s["a"])
+    attribuisci(b1, s["b"])          # uffici diversi
+    attribuisci(b2, s["a"])          # solo la più recente ha un ufficio
+    [c1], [c2] = collegamenti_tra(db, a1, b1), collegamenti_tra(db, a2, b2)
+    assert smi.post(f"{P}/collegamenti-documenti/{c1.id}/conferma").status_code == 200
+    assert pratica_di(db, a1).id != pratica_di(db, b1).id                       # visibile, ma non uniti
+    assert [x["pratica"]["id"] for x in smi.get(f"{P}/pratiche/{pratica_di(db, a1).id}/collegamenti").json()] == [
+        str(pratica_di(db, b1).id)]
+    assert smi.post(f"{P}/collegamenti-documenti/{c2.id}/conferma").status_code == 200
+    p = pratica_di(db, a2)
+    assert pratica_di(db, b2).id == p.id and p.ufficio_id == s["a"].id           # resta l'esposto più vecchio,
+    reg = db.execute(select(RegistroAzioni).where(RegistroAzioni.azione == "pratica.unisci",   # con l'ufficio
+                                                  RegistroAzioni.pratica_id == p.id)).scalar_one()
+    assert reg.dettagli["ufficio_id"] == str(s["a"].id)
+    assert ricalcola(db, motivo="prova").gruppi_con_uffici_diversi >= 1
+    db.rollback()
+
+
+def test_s5_migrazione_0008_downgrade_e_upgrade_con_dati():
+    """Su un database a parte: head → dati storici e collegamenti → 0007 → head."""
+    import argparse
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.engine import make_url
+    base = make_url(os.environ["ESPOSTI_DATABASE_URL"])
+    nome = f"esposti_migr_{uuid.uuid4().hex[:8]}"
+    amministra = create_engine(base.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with amministra.connect() as c:
+        c.execute(text(f'CREATE DATABASE "{nome}"'))
+    url = base.set(database=nome).render_as_string(hide_password=False)
+    cartella = Path(__file__).parent.parent
+    cfg = Config(str(cartella / "alembic.ini"))
+    cfg.set_main_option("script_location", str(cartella / "alembic"))
+    cfg.cmd_opts = argparse.Namespace(x=[f"url={url}"])
+    motore_db = create_engine(url)
+    try:
+        command.upgrade(cfg, "head")
+        p1, p2, d1, d2, lid = (uuid.uuid4() for _ in range(5))
+        with motore_db.begin() as c:
+            c.execute(text("INSERT INTO importazione (id, tipo, stato, conteggi) VALUES (:l, 'cartella', 'concluso', '{}')"),
+                      {"l": lid})
+            for p, numero, unita in ((p1, "ESP-M-1", None), (p2, "ESP-M-2", p1)):
+                c.execute(text("INSERT INTO pratica (id, numero, tipo, titolo, canale, stato, versione, unita_in_id) "
+                               "VALUES (:p, :n, 'esposto', 't', 'importazione_storica', 'CHIUSA', 1, :u)"),
+                          {"p": p, "n": numero, "u": unita})
+            for d in (d1, d2):
+                c.execute(text("INSERT INTO documento (id, pratica_id, nome_file, sha256, archivio, id_archivio, "
+                               "importazione_id) VALUES (:d, :p, 'x.pdf', :s, 'locale', 'x', :l)"),
+                          {"d": d, "p": p1, "s": uuid.uuid4().hex, "l": lid})
+            a, b = sorted((d1, d2))
+            c.execute(text("INSERT INTO collegamento_documento (id, documento_a_id, documento_b_id, tipo, stato) "
+                           "VALUES (:i, :a, :b, 'protocollo', 'confermato')"), {"i": uuid.uuid4(), "a": a, "b": b})
+        command.downgrade(cfg, "0007")
+        with motore_db.begin() as c:
+            assert c.execute(text("SELECT DISTINCT canale FROM pratica")).scalars().all() == ["import_cartella"]
+            assert c.execute(text("SELECT count(*) FROM information_schema.tables WHERE table_name IN "
+                                  "('importazione', 'protocollo_documento', 'collegamento_documento')")).scalar() == 0
+            assert c.execute(text("SELECT count(*) FROM documento")).scalar() == 2
+        with pytest.raises(Exception), motore_db.begin() as c:       # il vincolo del canale è quello di prima
+            c.execute(text("UPDATE pratica SET canale = 'importazione_storica'"))
+        command.upgrade(cfg, "head")
+        with motore_db.begin() as c:
+            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0008"
+            c.execute(text("UPDATE pratica SET canale = 'importazione_storica'"))
+    finally:
+        motore_db.dispose()
+        with amministra.connect() as c:
+            c.execute(text(f'DROP DATABASE IF EXISTS "{nome}" WITH (FORCE)'))
+        amministra.dispose()

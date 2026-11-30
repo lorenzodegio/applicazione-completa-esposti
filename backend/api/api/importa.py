@@ -53,7 +53,7 @@ def cartella(rel: str, prova: bool) -> int:
             return 2
         db.commit()
         lotto_id = lotto.id
-    if not esegui_lotto(lotto_id, get_archivio()):
+    if esegui_lotto(lotto_id, get_archivio()) is None:
         print("Un altro lotto è in lavorazione: questo resta in coda e lo prenderà il worker.")
     with get_sessionmaker()() as db:
         lotto = db.get(Importazione, lotto_id)

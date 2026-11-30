@@ -278,7 +278,8 @@ creato_il, creato_da (null = ricalcolo), deciso_da, deciso_il. Unico per (a, b, 
   automatico o proposto non più sostenuto dai dati si toglie.
 - **Le pratiche sono i gruppi di documenti collegati** (automatici + confermati). Il ricalcolo **unisce i
   documenti solo tra pratiche storiche**: resta la pratica dell'**esposto più vecchio** (senza esposti, quella
-  del documento più vecchio); le altre restano con `unita_in_id`, senza documenti, nascoste dagli elenchi
+  del documento più vecchio), e solo se le pratiche hanno lo stesso ufficio o al più una ne ha uno (quella che
+  resta lo prende; con uffici diversi il collegamento si vede ma non si sposta nulla); le altre restano con `unita_in_id`, senza documenti, nascoste dagli elenchi
   (apribili per id: dicono dove sono finiti i documenti). Se nel gruppo c'è una **pratica viva**, il
   collegamento si vede ma i documenti **non si spostano** (non si disturba il lavoro in corso).
 - Quando: su tutto l'archivio alla fine di ogni lotto di importazione (analisi del lotto concluse), a mano
@@ -386,9 +387,10 @@ python -m api.importa stato
   contati.
 - **Deduplica** per `sha256`: un file già presente (anche caricato a mano) non crea documento né analisi.
 - **Ripresa**: un lotto interrotto (processo fermato) lo riprende il worker; uno in errore (cartella non
-  disponibile) si riprende dalla pagina o rilanciando il comando sulla stessa cartella. Riparte da capo: la
-  deduplica salta ciò che è già entrato, i conteggi si rifanno.
-- Il lavoro lungo non blocca l'API: la pagina crea il lotto, lo scorre il **worker** tra un lavoro e l'altro
+  disponibile) si riprende dalla pagina o rilanciando il comando sulla stessa cartella. Riparte dal file successivo
+  all'ultimo salvato (documento e conteggi si salvano insieme, file per file).
+- Il lavoro lungo non blocca l'API: la pagina crea il lotto, lo scorre il **worker** a blocchi di file
+  (`ESPOSTI_IMPORT_FILE_PER_GIRO`) alternandoli con i lavori del motore
   (oppure il comando, nel suo processo; un lotto alla volta, lock del database).
 - Quando le analisi del lotto sono concluse il worker **ricalcola i collegamenti** su tutto l'archivio
   (3.7 bis): i documenti collegati finiscono nella stessa pratica storica. Poi il lotto è «concluso».
