@@ -138,6 +138,24 @@ o la pagina dicono a che punto è. Il worker scorre il lotto a blocchi di `ESPOS
 Un'interruzione non fa danni: rilanciando lo stesso comando (o riavviando il worker) il lotto riparte dal file
 successivo all'ultimo salvato. Nel lotto, nella pagina e nel registro solo conteggi.
 
+### I documenti reali della workstation: `scripts/importa-reali.sh`
+
+Fa tutti i passi in fila, da WSL: avvia motore e Ollama (`classificatore-esposti-v2`), azzera l'applicazione
+(se contiene già documenti chiede di scrivere `AZZERA`), la avvia con il motore vero e con **solo**
+`/home/lorenzo/vlm_pdf/documenti` montata in sola lettura come sottocartella `reali` (override generato in
+`~/import-reali/compose.reali.yml`, fuori dal repository; la cartella superiore con `merged.csv` non si monta),
+controlla che la cartella non sia scrivibile, crea `admin` e `gestore_delle_pratiche` con la password di
+sviluppo (non usa `api.seed`, che aggiungerebbe pratiche sintetiche con protocolli inventati) e lancia la
+prova, che stampa solo conteggi.
+
+```
+scripts/importa-reali.sh          # si ferma dopo la prova
+scripts/importa-reali.sh --via    # stessi passi, poi l'importazione vera; stampa come seguirla
+```
+
+Per riavviare durante un'importazione non si rilancia lo script (azzererebbe): si usano le stesse variabili e
+lo stesso override, come stampa lo script alla fine.
+
 ## Prove
 
 Ogni suite gira in un **progetto compose separato** (`esposti-prove-<suite>`), con database su tmpfs,

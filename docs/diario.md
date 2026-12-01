@@ -291,3 +291,20 @@ Le decisioni di prodotto stabili finiscono anche in `backend/api/README.md` («D
   sua cache (`da_cache`), 57 documenti in 0,4 minuti, stessi gruppi.
 - Stima per i 457 documenti reali senza cache: tra 2,5 e 4 ore (i reali hanno più pagine e molte
   scansioni: 18–26 s per un digitale, 40–75 s per manoscritti e scansioni di 2 pagine).
+
+## 2026-12-01 — script per l'importazione dei documenti reali (coordinatore)
+
+- `scripts/importa-reali.sh [--via]`: motore, azzeramento, avvio con il motore vero e la cartella reali in
+  sola lettura, utenti, prova (solo conteggi); con `--via` anche l'importazione vera. Non lanciato dal
+  coordinatore: lo lancia Lorenzo.
+- **Si monta solo `vlm_pdf/documenti`**, come `/import/reali` tramite un override generato fuori dal
+  repository (`~/import-reali/compose.reali.yml`), perché il comando di importazione sceglie una sottocartella
+  della radice e montare `vlm_pdf` intera esporrebbe `merged.csv`. Meccanismo provato con un lotto sintetico al
+  posto dei reali: la cartella risulta in sola lettura e il comando la vede. Lo script controlla comunque che
+  non sia scrivibile e si ferma se lo è.
+- **Utenti senza `api.seed`**: il seed crea anche otto pratiche sintetiche con protocolli inventati, che
+  finirebbero tra i reali (e potrebbero collegarsi a loro per protocollo). Lo script crea solo `admin` e
+  `gestore_delle_pratiche`, ripetibile; provato sull'ambiente sintetico.
+- **Protezione**: se l'ambiente contiene già documenti, l'azzeramento chiede di scrivere `AZZERA`; per
+  riprendere un'importazione interrotta si riavvia con le stesse variabili e lo stesso override (stampati
+  dallo script), mai rilanciando lo script.
