@@ -92,6 +92,9 @@ tmp/
 .DS_Store
 Thumbs.db
 *.swp
+<<<<<<< HEAD
 
 # Cartella OneDrive sincronizzata (dati esterni al repository)
 dati-sharepoint/
+=======
+>>>>>>> origin/Syed

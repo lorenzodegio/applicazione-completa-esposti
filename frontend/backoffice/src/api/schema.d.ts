@@ -1007,7 +1007,11 @@ export interface components {
          * Canale
          * @enum {string}
          */
+<<<<<<< HEAD
         Canale: "caricamento_manuale" | "import_cartella" | "importazione_storica" | "sharepoint";
+=======
+        Canale: "caricamento_manuale" | "import_cartella" | "importazione_storica";
+>>>>>>> origin/Syed
         /** CartellaImportOut */
         CartellaImportOut: {
             /** Cartella */

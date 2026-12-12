@@ -1,13 +1,20 @@
 from functools import lru_cache
 
+<<<<<<< HEAD
 from documenti import AREA_ARCHIVIO, AREA_LAVORO, ArchivioCartellaLocale, ArchivioDocumenti, ErroreArchivio
 
 from .config import get_settings
 from .enums import Stato
+=======
+from documenti import ArchivioCartellaLocale, ArchivioDocumenti
+
+from .config import get_settings
+>>>>>>> origin/Syed
 
 
 @lru_cache
 def get_archivio() -> ArchivioDocumenti:
+<<<<<<< HEAD
     """L'archivio scelto da ESPOSTI_ARCHIVIO_TIPO: «locale», «cartella» (OneDrive sincronizzato) o «sharepoint» (Graph)."""
     cfg = get_settings()
     if cfg.archivio_tipo == "cartella":
@@ -28,3 +35,7 @@ def get_archivio() -> ArchivioDocumenti:
 def area_della_pratica(stato: Stato) -> str:
     """Dove stanno i documenti di una pratica su SharePoint: le chiuse in «archivio», tutte le altre in «lavoro»."""
     return AREA_ARCHIVIO if stato == Stato.CHIUSA else AREA_LAVORO
+=======
+    # Quando ci sarà SharePoint, si cambia solo questa funzione.
+    return ArchivioCartellaLocale(get_settings().archivio_radice)
+>>>>>>> origin/Syed

@@ -486,8 +486,12 @@
         "enum": [
           "caricamento_manuale",
           "import_cartella",
+<<<<<<< HEAD
           "importazione_storica",
           "sharepoint"
+=======
+          "importazione_storica"
+>>>>>>> origin/Syed
         ],
         "title": "Canale",
         "type": "string"

@@ -45,11 +45,16 @@ class ArchivioCartellaLocale:
             tmp.unlink(missing_ok=True)
         return RiferimentoArchivio("locale", chiave, h.hexdigest(), n)
 
+<<<<<<< HEAD
     supporta_cartelle = False   # niente aree né cartelle per pratica: `area` e `cartella` si ignorano
 
     def salva(self, pratica_id: uuid.UUID, nome_file: str, contenuto: BinaryIO,
               id_documento: uuid.UUID | None = None, *, area: str = "lavoro",
               cartella: str | None = None) -> RiferimentoArchivio:
+=======
+    def salva(self, pratica_id: uuid.UUID, nome_file: str, contenuto: BinaryIO,
+              id_documento: uuid.UUID | None = None) -> RiferimentoArchivio:
+>>>>>>> origin/Syed
         # Il nome originale non entra nel percorso: resta solo nel database.
         return self._scrivi(f"{pratica_id}/{id_documento or uuid.uuid4()}{self._estensione(nome_file)}", contenuto)
 

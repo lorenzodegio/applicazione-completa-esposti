@@ -158,6 +158,7 @@ class Documento(Base):
     caricato_il: Mapped[dt.datetime] = _ora()
     sostituito_da: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("documento.id"))
     importazione_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("importazione.id"), index=True)
+<<<<<<< HEAD
     # dove sta su SharePoint (vuoti con l'archivio locale): area («lavoro» | «archivio») e cartella. L'area segue lo
     # stato della pratica (CHIUSA → archivio), la cartella è il numero della pratica: se differiscono, il worker sposta.
     area_archivio: Mapped[str | None] = mapped_column(String(16))
@@ -173,6 +174,8 @@ class ElementoSharePoint(Base):
     esito: Mapped[str] = mapped_column(String(16))
     sha256: Mapped[str | None] = mapped_column(String(64))
     esaminato_il: Mapped[dt.datetime] = _ora()
+=======
+>>>>>>> origin/Syed
 
 
 class ProtocolloDocumento(Base):

@@ -15,7 +15,11 @@ import { useSessione } from "../sessione";
 
 export function Inbox() {
   const { id } = useParams();
+<<<<<<< HEAD
   const coda = useQuery({ queryKey: ["inbox"], queryFn: () => api.inbox(), refetchInterval: 15000 });
+=======
+  const coda = useQuery({ queryKey: ["inbox"], queryFn: () => api.inbox() });
+>>>>>>> origin/Syed
   const righe = coda.data?.items ?? [];
 
   // senza pratica scelta si apre la prima della coda

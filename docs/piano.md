@@ -351,8 +351,13 @@ class ArchivioDocumenti(Protocol):
 
 - `ArchivioCartellaLocale`: sviluppo e prima fase; radice da configurazione,
   fuori dal repository.
+<<<<<<< HEAD
 - `ArchivioSharePoint`: Microsoft Graph; libreria di un sito con `Lavoro/<numero pratica>` per le
   pratiche non chiuse e `Archivio/<numero pratica>` per le chiuse (vedi [sharepoint.md](sharepoint.md)).
+=======
+- `ArchivioSharePoint`: Microsoft Graph; struttura di siti/raccolte/cartelle
+  ancora da definire.
+>>>>>>> origin/Syed
 
 **Migrazione** cartella locale → SharePoint: per ogni documento copia,
 rilettura dell'impronta da SharePoint, confronto con `sha256`; **solo se

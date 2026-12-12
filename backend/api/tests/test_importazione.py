@@ -796,7 +796,10 @@ def test_s5_migrazione_0008_downgrade_e_upgrade_con_dati():
     import argparse
     from alembic import command
     from alembic.config import Config
+<<<<<<< HEAD
     from alembic.script import ScriptDirectory
+=======
+>>>>>>> origin/Syed
     from sqlalchemy import create_engine, text
     from sqlalchemy.engine import make_url
     base = make_url(os.environ["ESPOSTI_DATABASE_URL"])
@@ -837,8 +840,12 @@ def test_s5_migrazione_0008_downgrade_e_upgrade_con_dati():
             c.execute(text("UPDATE pratica SET canale = 'importazione_storica'"))
         command.upgrade(cfg, "head")
         with motore_db.begin() as c:
+<<<<<<< HEAD
             testa = ScriptDirectory.from_config(cfg).get_current_head()      # l'ultima migrazione, qualunque sia
             assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == testa
+=======
+            assert c.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0008"
+>>>>>>> origin/Syed
             c.execute(text("UPDATE pratica SET canale = 'importazione_storica'"))
     finally:
         motore_db.dispose()

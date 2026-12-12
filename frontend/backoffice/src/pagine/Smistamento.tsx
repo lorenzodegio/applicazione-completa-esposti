@@ -10,7 +10,11 @@ import { Caricamento, Intestazione, MessaggioErrore, Vuoto } from "../componenti
 import { classeEsito } from "../formati";
 
 export function Smistamento() {
+<<<<<<< HEAD
   const q = useQuery({ queryKey: ["smistamento"], queryFn: () => api.smistamento(), refetchInterval: 15000, refetchOnWindowFocus: true });
+=======
+  const q = useQuery({ queryKey: ["smistamento"], queryFn: () => api.smistamento() });
+>>>>>>> origin/Syed
   const [assegna, setAssegna] = useState<PraticaRiga | null>(null);
   return (
     <>

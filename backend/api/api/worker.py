@@ -294,17 +294,25 @@ def elabora(db: Session, lavoro: LavoroMotore, *, client: ClientMotore, archivio
 
 def esegui_coda(*, client: ClientMotore | None = None, archivio: ArchivioDocumenti | None = None,
                 dormi: Callable[[float], None] = time.sleep, max_attese_occupato: int = 50,
+<<<<<<< HEAD
                 importazioni: bool = True, sharepoint: bool = True) -> dict[str, int]:
     """Svuota la coda, un lavoro alla volta. Restituisce i conteggi per esito.
     Tra un lavoro e l'altro guarda i lotti di importazione: scorre quelli in attesa (o interrotti) e chiude
     quelli con le analisi concluse (ricalcolo dei collegamenti). Con SharePoint come archivio, sposta anche le pratiche
     chiuse in «Archivio» e importa i file messi direttamente su SharePoint (sharepoint_sync)."""
+=======
+                importazioni: bool = True) -> dict[str, int]:
+    """Svuota la coda, un lavoro alla volta. Restituisce i conteggi per esito.
+    Tra un lavoro e l'altro guarda i lotti di importazione: scorre quelli in attesa (o interrotti) e chiude
+    quelli con le analisi concluse (ricalcolo dei collegamenti)."""
+>>>>>>> origin/Syed
     client, archivio = client or get_client(), archivio or get_archivio()
     conteggi: dict[str, int] = {}
     attese = 0
     with get_sessionmaker()() as db:
         riprendi_interrotti(db)
     while True:
+<<<<<<< HEAD
         if sharepoint:
             try:
                 if get_settings().archivio_tipo == "cartella":
@@ -314,6 +322,8 @@ def esegui_coda(*, client: ClientMotore | None = None, archivio: ArchivioDocumen
                 sincronizza(archivio)   # attiva solo per archivio cartelle sincronizzate o SharePoint Graph
             except Exception as e:      # mai un guasto qui deve fermare le analisi
                 log.error("sincronizzazione SharePoint interrotta: %s", type(e).__name__)
+=======
+>>>>>>> origin/Syed
         ancora_da_scorrere = gestisci_importazioni(archivio) if importazioni else False
         with get_sessionmaker()() as db:
             lavoro = prendi_prossimo(db)

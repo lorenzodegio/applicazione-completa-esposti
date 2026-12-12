@@ -1,8 +1,14 @@
+<<<<<<< HEAD
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { api } from "../api/endpoints";
 import type { PraticaRiga } from "../api/tipi";
+=======
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { api } from "../api/endpoints";
+>>>>>>> origin/Syed
 import { ETICHETTA_RUOLO } from "../formati";
 import { useSessione } from "../sessione";
 
@@ -10,13 +16,17 @@ const VOCI: Record<string, string> = {
   Home: "/", Inbox: "/inbox", Fascicoli: "/fascicoli", "Gestione pratiche": "/pratiche",
   Smistamento: "/smistamento", Uffici: "/uffici", Utenti: "/utenti", Importazioni: "/importazioni",
 };
+<<<<<<< HEAD
 type Notifica = { id: string; titolo: string; href: string };
+=======
+>>>>>>> origin/Syed
 
 export function Layout() {
   const { me } = useSessione();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const conPratiche = me?.utente.ruolo !== "amministratore";
+<<<<<<< HEAD
   const home = useQuery({ queryKey: ["home"], queryFn: api.home, enabled: !!me && conPratiche,
     refetchInterval: 15000, refetchOnWindowFocus: true });
   const inbox = useQuery({ queryKey: ["notifiche", "inbox"], queryFn: () => api.inbox(),
@@ -26,10 +36,14 @@ export function Layout() {
   const visti = useRef<Set<string>>(new Set());
   const inizializzato = useRef(false);
   const [notifiche, setNotifiche] = useState<Notifica[]>([]);
+=======
+  const home = useQuery({ queryKey: ["home"], queryFn: api.home, enabled: !!me && conPratiche });
+>>>>>>> origin/Syed
   const esci = useMutation({
     mutationFn: api.logout,
     onSettled: () => { qc.clear(); qc.setQueryData(["me"], null); navigate("/accedi"); },
   });
+<<<<<<< HEAD
 
   // La prima lettura stabilisce la situazione iniziale: non genera avvisi per le pratiche già presenti.
   // Le letture successive segnalano solo ID mai visti, evitando doppioni quando una pratica
@@ -56,6 +70,8 @@ export function Layout() {
     }
   }, [me, conPratiche, inbox.data, inbox.isSuccess, smistamento.data, smistamento.isSuccess]);
 
+=======
+>>>>>>> origin/Syed
   if (!me) return null;
   const { utente, menu } = me;
   const daValidare = home.data?.contatori["da_validare"];
@@ -75,6 +91,7 @@ export function Layout() {
           <div><button type="button" onClick={() => esci.mutate()}>Esci</button></div>
         </div>
       </nav>
+<<<<<<< HEAD
       <main className="principale">
         {notifiche.length > 0 && <section className="notifiche-nuove" aria-live="polite" aria-label="Nuove pratiche">
           {notifiche.map((n) => <div className="notifica-nuova" key={n.id}>
@@ -84,6 +101,9 @@ export function Layout() {
         </section>}
         <Outlet />
       </main>
+=======
+      <main className="principale"><Outlet /></main>
+>>>>>>> origin/Syed
     </div>
   );
 }

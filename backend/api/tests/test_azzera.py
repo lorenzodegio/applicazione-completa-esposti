@@ -12,7 +12,10 @@ from sqlalchemy.orm import Session
 from api.azzera import RESTANO, TABELLE, azzera_database, conteggi, svuota_archivio
 from api.enums import Ruolo
 from api.registro import registra
+<<<<<<< HEAD
 from api.models import ElementoSharePoint
+=======
+>>>>>>> origin/Syed
 
 
 def test_svuota_le_pratiche_e_lascia_uffici_utenti_temi(db, crea_ufficio, crea_utente, crea_pratica):
@@ -61,6 +64,7 @@ def test_svuota_archivio_cancella_il_contenuto_non_la_cartella(tmp_path):
 def test_svuota_archivio_rifiuta_radici_sospette():
     with pytest.raises(SystemExit):
         svuota_archivio(Path("/"))
+<<<<<<< HEAD
 
 
 def test_azzera_svuota_anche_la_memoria_dei_file_gia_esaminati_su_sharepoint(db):
@@ -77,3 +81,5 @@ def test_azzera_svuota_anche_la_memoria_dei_file_gia_esaminati_su_sharepoint(db)
             assert conteggi(conn)["sharepoint_elemento"] == 0
         finally:
             tx.rollback()
+=======
+>>>>>>> origin/Syed

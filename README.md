@@ -61,6 +61,7 @@ Mai commit diretti su `master`.
 
 Solo dati sintetici in sviluppo. Dati, documenti, CSV, file `.env` e uscite
 del motore sono esclusi dal repository (vedi `.gitignore`).
+<<<<<<< HEAD
 
 
 ## SharePoint tramite cartelle OneDrive (macchina ATS)
@@ -73,3 +74,5 @@ Per la copia di prova Linux e la configurazione SharePoint vedere
 [ISTRUZIONI-PROVA-SHAREPOINT.md](ISTRUZIONI-PROVA-SHAREPOINT.md) e
 [docs/sharepoint.md](docs/sharepoint.md). Il file `compose.sharepoint.yml` è uno stack autonomo e non monta
 l'archivio documentale locale.
+=======
+>>>>>>> origin/Syed

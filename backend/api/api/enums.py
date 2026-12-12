@@ -16,7 +16,10 @@ class Canale(StrEnum):
     caricamento_manuale = "caricamento_manuale"
     import_cartella = "import_cartella"
     importazione_storica = "importazione_storica"   # documenti storici importati in blocco: pratiche già chiuse
+<<<<<<< HEAD
     sharepoint = "sharepoint"                       # file messo direttamente su SharePoint («Lavoro» o «Da acquisire»)
+=======
+>>>>>>> origin/Syed
 
 
 class Stato(StrEnum):
