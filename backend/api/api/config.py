@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     # sottocartella, mai un percorso libero. Vuota = importazione non configurata.
     import_radice: str = ""
     import_file_per_giro: int = 20   # il worker scorre un lotto a blocchi, alternando con le analisi
+
     # SharePoint (solo con archivio_tipo = sharepoint). Accesso applicativo: il segreto sta solo nell'ambiente.
     sp_tenant_id: str = ""
     sp_client_id: str = ""
@@ -40,6 +41,7 @@ class Settings(BaseSettings):
     sp_cartella_acquisire: str = "Da acquisire"
     sp_intervallo_scansione_s: int = 60  # ogni quanto il worker cerca i file messi direttamente su SharePoint
     sp_eta_minima_s: int = 120           # un file modificato da meno di così non si importa ancora (potrebbe essere in corso)
+
 
 
 @lru_cache

@@ -29,7 +29,9 @@ from pathlib import Path, PurePosixPath
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+
 from documenti import AREA_ARCHIVIO, ArchivioDocumenti, ErroreArchivio
+
 
 from .coda import accoda
 from .collegamenti_documenti import ricalcola
@@ -168,7 +170,7 @@ def estensione(p: Path) -> str:
 
 
 def nome_sicuro(p: Path) -> str:
-    """Nome del file in UTF-8 valido anche se sul disco non lo è (byte non UTF-8 → «�»)."""
+    """Nome del file in UTF-8 valido anche se sul disco non lo è (byte non UTF-8 → « »)."""
     return os.fsencode(p.name).decode("utf-8", errors="replace")
 
 
@@ -413,6 +415,7 @@ def _importa_file(db: Session, lotto: Importazione, f: Path, ext: str, sha: str,
                                               "importazione_id": str(lotto.id)})
     doc_id = uuid.uuid4()
     with open(f, "rb") as contenuto:
+
         rif = archivio.salva(pratica.id, nome, contenuto, id_documento=doc_id, area=AREA_ARCHIVIO,
                              cartella=pratica.numero)   # pratica storica: su SharePoint va in «Archivio»
     if rif.sha256 != sha:   # il file è cambiato durante la lettura: non si importa
@@ -422,7 +425,9 @@ def _importa_file(db: Session, lotto: Importazione, f: Path, ext: str, sha: str,
         doc = Documento(id=doc_id, pratica_id=pratica.id, nome_file=nome[:500], tipo_mime=FORMATI.get(ext)
                         or mimetypes.guess_type(nome)[0], dimensione=rif.dimensione, sha256=rif.sha256,
                         archivio=TipoArchivio(rif.archivio), id_archivio=rif.id_archivio, caricato_da=None,
+
                         area_archivio=rif.area, cartella_archivio=rif.cartella,
+
                         caricato_il=_ora(), importazione_id=lotto.id)
         db.add(doc)
         db.flush()
