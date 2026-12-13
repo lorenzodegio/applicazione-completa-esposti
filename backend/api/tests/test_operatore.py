@@ -1,4 +1,6 @@
 """Lavoro dell'operatore: valutazione, validazione (Inbox), temi, attività, disaccordo."""
+import uuid
+
 import pytest
 from sqlalchemy import select, text
 
@@ -33,7 +35,7 @@ def da_validare(s, accedi, worker):
     """Pratica analizzata dal finto motore (esposto_cani) e assegnata all'ufficio A."""
     def _crea(nome="esposto_cani.pdf") -> str:
         smi = accedi(s["smi"])
-        pid = smi.post(f"{P}/pratiche", files=[("files", (nome, f"contenuto di {nome}".encode(), PDF))]).json()["pratica"]["id"]
+        pid = smi.post(f"{P}/pratiche", files=[("files", (nome, f"contenuto di {nome} {uuid.uuid4()}".encode(), PDF))]).json()["pratica"]["id"]
         worker()
         v = smi.get(f"{P}/pratiche/{pid}").json()["versione"]
         assert smi.post(f"{P}/pratiche/{pid}/assegnazione", json={"versione": v, "ufficio_id": str(s["a"].id)}).status_code == 200

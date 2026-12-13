@@ -1,13 +1,19 @@
-"""Percorso della pratica: non è una tabella, si calcola (piano 3.8)."""
-import datetime as dt
+"""Percorso della pratica: non è una tabella, si calcola (piano 3.8).
 
-from sqlalchemy import select
+I passi che vengono dai documenti (esposto in entrata, verbale di sopralluogo, riscontro in uscita) portano il
+protocollo **proprio** del documento e la sua data (data del documento, o del protocollo, o dell'arrivo).
+Il riscontro è «atteso» finché non arriva (per le pratiche storiche anche se chiuse: l'archivio è incompleto).
+"""
+import datetime as dt
+import uuid
+
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from .analisi import stato_analisi_documento
 from .collegamenti import collegate, id_visibili, riferimento
 from .enums import Stato, StatoAttivita
-from .models import Assegnazione, Attivita, Documento, Pratica, Ufficio, Utente, Valutazione
+from .models import Assegnazione, Attivita, Documento, Pratica, ProtocolloDocumento, Ufficio, Utente, Valutazione
 from .schemas import PassoPercorso
 from .valutazione import ultimo_risultato_principale
 
@@ -18,23 +24,74 @@ def _giorno(d: dt.date) -> dt.datetime:
     return dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc)
 
 
+def testo_protocollo(p: ProtocolloDocumento | None) -> str | None:
+    """«0005120/2025»; senza anno scritto: «0002210» (con l'anno dedotto tra parentesi, se c'è)."""
+    if p is None:
+        return None
+    if p.anno and not p.anno_dedotto:
+        return f"{p.numero}/{p.anno}"
+    return f"{p.numero} (anno dedotto: {p.anno})" if p.anno else p.numero
+
+
+class _DatiDocumenti:
+    """Protocolli e date dei documenti, con due query."""
+    def __init__(self, db: Session, ids: list[uuid.UUID]):
+        self.propri: dict[uuid.UUID, ProtocolloDocumento] = {}
+        self.richiamati: dict[uuid.UUID, list[ProtocolloDocumento]] = {}
+        self.date: dict[uuid.UUID, dt.date] = {}
+        if not ids:
+            return
+        for p in db.execute(select(ProtocolloDocumento).where(ProtocolloDocumento.documento_id.in_(ids))
+                            .order_by(ProtocolloDocumento.pagina, ProtocolloDocumento.id)).scalars():
+            if p.ruolo == "proprio":
+                self.propri[p.documento_id] = p
+            else:
+                self.richiamati.setdefault(p.documento_id, []).append(p)
+        for did, valore in db.execute(text("""
+                SELECT DISTINCT ON (documento_id) documento_id, scheda->'data_doc'->>'valore'
+                FROM risultato_motore WHERE documento_id = ANY(:ids)
+                ORDER BY documento_id, ricevuto_il DESC, id"""), {"ids": list(ids)}):
+            try:
+                if valore:
+                    self.date[did] = dt.date.fromisoformat(valore)
+            except ValueError:
+                pass
+
+    def data(self, d: Documento) -> dt.datetime:
+        giorno = self.date.get(d.id) or (self.propri[d.id].data if d.id in self.propri else None)
+        return _giorno(giorno) if giorno else d.caricato_il
+
+    def protocollo(self, d: Documento) -> str | None:
+        return testo_protocollo(self.propri.get(d.id))
+
+
+def _passo_documento(dati: _DatiDocumenti, d: Documento, passo: str, titolo: str) -> PassoPercorso:
+    return PassoPercorso(passo=passo, stato="concluso", titolo=titolo, data=dati.data(d), documento_id=d.id, pagina=1,
+                         protocollo=dati.protocollo(d))
+
+
 def percorso(db: Session, utente: Utente, pratica: Pratica) -> list[PassoPercorso]:
     passi: list[PassoPercorso] = []
     docs = db.execute(select(Documento).where(Documento.pratica_id == pratica.id)
                       .order_by(Documento.caricato_il, Documento.id)).scalars().all()
+    dati = _DatiDocumenti(db, [d.id for d in docs])
+    altre = [c for c in collegate(db, pratica) if c.stato_doc != "proposto"]
 
-    # Esposto
-    esposto = next((d for d in docs if d.tipo_documento == "esposto"), None)
-    if esposto is None and pratica.tipo == "esposto":
-        esposto = next((d for d in docs if d.id == pratica.documento_principale_id), None)
-    if esposto:
-        passi.append(PassoPercorso(passo="esposto", stato="concluso", titolo="Esposto ricevuto",
-                                   data=esposto.caricato_il, documento_id=esposto.id, pagina=1))
+    # Esposto (entrata)
+    esposti = [d for d in docs if d.tipo_documento == "esposto"]
+    if not esposti and pratica.tipo == "esposto":
+        esposti = [d for d in docs if d.id == pratica.documento_principale_id]
+    for d in sorted(esposti, key=dati.data):
+        passi.append(_passo_documento(dati, d, "esposto", "Esposto ricevuto"))
+    if not esposti and pratica.storica and docs:
+        richiamati = [testo_protocollo(p) for d in docs for p in dati.richiamati.get(d.id, [])]
+        passi.append(PassoPercorso(passo="esposto", stato="atteso", titolo="Esposto non presente in archivio",
+                                   testo=("Richiamato con prot. " + ", ".join(dict.fromkeys(richiamati)))
+                                   if richiamati else None))
     # Inoltro (non mostrato se assente)
     for d in docs:
         if d.tipo_documento in TIPI_INOLTRO:
-            passi.append(PassoPercorso(passo="inoltro", stato="concluso", titolo=TIPI_INOLTRO[d.tipo_documento],
-                                       data=d.caricato_il, documento_id=d.id, pagina=1))
+            passi.append(_passo_documento(dati, d, "inoltro", TIPI_INOLTRO[d.tipo_documento]))
     # Proposta dell'IA
     if pratica.documento_principale_id:
         r = ultimo_risultato_principale(db, pratica.id)
@@ -75,15 +132,40 @@ def percorso(db: Session, utente: Utente, pratica: Pratica) -> list[PassoPercors
         giorno = a.data_conclusione or a.data_prevista
         passi.append(PassoPercorso(passo="azione", stato=mappa[a.stato], titolo=a.tipo, testo=a.descrizione,
                                    data=_giorno(giorno) if giorno else None))
-    # Riscontro: atteso finché non arriva
-    if pratica.tipo == "esposto" and pratica.stato in (Stato.DA_VALIDARE, Stato.IN_LAVORAZIONE, Stato.CHIUSA):
-        trovati = [c for c in collegate(db, pratica) if c.pratica.tipo == "riscontro_ats"]
-        if trovati:
-            c = trovati[0]
-            visibile = c.pratica.id in id_visibili(db, utente, [c.pratica.id])
-            passi.append(PassoPercorso(passo="riscontro", stato="concluso", titolo="Riscontro ricevuto",
-                                       data=c.pratica.creata_il, pratica_collegata=riferimento(c.pratica, visibile)))
-        elif pratica.stato != Stato.CHIUSA:
-            passi.append(PassoPercorso(passo="riscontro", stato="atteso", titolo="Riscontro",
-                                       testo="In attesa del riscontro"))
+    # Verbale di sopralluogo: nella pratica o in una pratica collegata
+    for d in sorted((d for d in docs if d.tipo_documento == "verbale_sopralluogo"), key=dati.data):
+        passi.append(_passo_documento(dati, d, "verbale", "Verbale di sopralluogo"))
+    _collegati(db, utente, passi, altre, "verbale_sopralluogo", "verbale", "Verbale di sopralluogo")
+    # Riscontro (uscita): atteso finché non arriva
+    riscontri = sorted((d for d in docs if d.tipo_documento == "riscontro_ats"), key=dati.data)
+    for d in riscontri:
+        passi.append(_passo_documento(dati, d, "riscontro", "Riscontro ricevuto"))
+    if not riscontri and (pratica.tipo == "esposto" or esposti) and (
+            pratica.stato in (Stato.DA_VALIDARE, Stato.IN_LAVORAZIONE, Stato.CHIUSA)):
+        if not _collegati(db, utente, passi, altre, "riscontro_ats", "riscontro", "Riscontro ricevuto", primo=True):
+            if pratica.stato != Stato.CHIUSA or pratica.storica:
+                passi.append(PassoPercorso(passo="riscontro", stato="atteso", titolo="Riscontro",
+                                           testo="In attesa del riscontro"))
     return passi
+
+
+def _collegati(db: Session, utente: Utente, passi: list[PassoPercorso], altre, tipo: str, passo: str, titolo: str,
+               primo: bool = False) -> bool:
+    """Passi da pratiche collegate di quel tipo (per un altro ufficio: solo numero, ufficio e stato)."""
+    trovati = [c for c in altre if c.pratica.tipo == tipo]
+    if primo:
+        trovati = trovati[:1]
+    visti: set[uuid.UUID] = set()
+    for c in trovati:
+        if c.pratica.id in visti:
+            continue
+        visti.add(c.pratica.id)
+        visibile = c.pratica.id in id_visibili(db, utente, [c.pratica.id])
+        doc = db.get(Documento, c.altro_documento_id) if c.altro_documento_id and visibile else None
+        dati = _DatiDocumenti(db, [doc.id]) if doc else None
+        passi.append(PassoPercorso(passo=passo, stato="concluso", titolo=titolo,
+                                   data=dati.data(doc) if doc else c.pratica.creata_il,
+                                   protocollo=dati.protocollo(doc) if doc else None,
+                                   documento_id=doc.id if doc else None, pagina=1 if doc else None,
+                                   pratica_collegata=riferimento(c.pratica, visibile)))
+    return bool(trovati)

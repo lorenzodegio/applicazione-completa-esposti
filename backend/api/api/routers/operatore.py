@@ -102,7 +102,8 @@ def decidi_temi(pratica_id: uuid.UUID, dati: TemiIn, utente: Utente = Depends(sm
                 db: Session = Depends(get_db)) -> list[TemaOut]:
     """Conferma, scarta o aggiunge temi (anche dopo la validazione)."""
     pratica = carica_pratica(db, utente, pratica_id, per_modifica=True)
-    if pratica.stato not in STATI_MODIFICABILI:
+    # le storiche (archivio, nessuna validazione): i temi proposti dall'IA si confermano o scartano anche da chiuse
+    if pratica.stato not in STATI_MODIFICABILI and not pratica.storica:
         raise HTTPException(409, f"Una pratica in stato {pratica.stato} non ha temi modificabili")
     cambi = applica_temi(db, pratica, utente, dati.temi)
     if cambi:

@@ -17,7 +17,7 @@ def test_tutto_bene_con_il_finto_nello_stesso_processo(anonimo, monkeypatch):
     c = r.json()
     assert (c["stato"], c["database"], c["archivio"]) == ("ok", "ok", "ok")
     assert c["coda"]["stato"] == "ok" and c["coda"]["in_coda"] >= 0 and c["coda"]["in_corso"] >= 0
-    assert c["motore"]["stato"] == "in_processo" and c["versione_contratto_applicazione"] == "1.2"
+    assert c["motore"]["stato"] == "in_processo" and c["versione_contratto_applicazione"] == "1.3"
 
 
 def test_motore_http_raggiungibile_riporta_versioni(anonimo, monkeypatch):
@@ -26,8 +26,8 @@ def test_motore_http_raggiungibile_riporta_versioni(anonimo, monkeypatch):
                         lambda **kw: TestClient(crea_app(), base_url=kw["base_url"]))
     c = anonimo.get(P).json()
     assert c["stato"] == "ok"
-    assert c["motore"] == {"stato": "ok", "stato_dichiarato": "pronto", "versione_motore": "finto-1.0.0",
-                           "versione_contratto": "1.2", "contratto_compatibile": True, "occupato": False}
+    assert c["motore"] == {"stato": "ok", "stato_dichiarato": "pronto", "versione_motore": "finto-1.3.0",
+                           "versione_contratto": "1.3", "contratto_compatibile": True, "occupato": False}
 
 
 def test_motore_irraggiungibile_degradato_ma_200_e_senza_url(anonimo, monkeypatch):

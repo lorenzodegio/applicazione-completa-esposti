@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from api.azzera import RESTANO, TABELLE, azzera_database, conteggi, svuota_archivio
 from api.enums import Ruolo
 from api.registro import registra
+from api.models import ElementoSharePoint
 
 
 def test_svuota_le_pratiche_e_lascia_uffici_utenti_temi(db, crea_ufficio, crea_utente, crea_pratica):
@@ -60,3 +61,19 @@ def test_svuota_archivio_cancella_il_contenuto_non_la_cartella(tmp_path):
 def test_svuota_archivio_rifiuta_radici_sospette():
     with pytest.raises(SystemExit):
         svuota_archivio(Path("/"))
+
+
+def test_azzera_svuota_anche_la_memoria_dei_file_gia_esaminati_su_sharepoint(db):
+    """Altrimenti, dopo l'azzeramento, i file ancora su SharePoint non rientrerebbero mai come pratiche nuove."""
+    db.merge(ElementoSharePoint(id_archivio="elemento-sintetico-azzera", etag="e1", esito="importato"))
+    db.commit()
+    engine = db.get_bind()
+    db.close()
+    with engine.connect() as conn:
+        tx = conn.begin()
+        try:
+            assert conteggi(conn)["sharepoint_elemento"] >= 1
+            azzera_database(conn, riavvia_numerazione=False)
+            assert conteggi(conn)["sharepoint_elemento"] == 0
+        finally:
+            tx.rollback()

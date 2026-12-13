@@ -18,7 +18,7 @@ router = APIRouter(prefix="/auth", tags=["accesso"])
 MENU = {
     Ruolo.smistatore: ["Home", "Inbox", "Fascicoli", "Gestione pratiche", "Smistamento"],
     Ruolo.operatore: ["Home", "Inbox", "Fascicoli", "Gestione pratiche"],
-    Ruolo.amministratore: ["Uffici", "Utenti"],
+    Ruolo.amministratore: ["Uffici", "Utenti", "Importazioni"],
 }
 
 

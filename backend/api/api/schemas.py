@@ -89,6 +89,8 @@ class PraticaOut(_Out):
     creata_il: dt.datetime
     aggiornata_il: dt.datetime
     versione: int
+    storica: bool = False                      # importata in blocco (canale importazione_storica)
+    unita_in_id: uuid.UUID | None = None       # pratica svuotata: i suoi documenti sono in quest'altra
 
 
 class EsitoRiga(BaseModel):
@@ -114,6 +116,7 @@ class PropostaRiga(BaseModel):
 class PraticaRiga(PraticaOut):
     """Riga di elenco (Gestione pratiche, Inbox, Smistamento, Fascicoli)."""
     temi: list[str] = []               # solo temi confermati
+    temi_proposti: list[str] = []      # pratiche storiche: temi proposti dall'IA, non ancora confermati
     valutazione: EsitoRiga | None = None
     proposta: PropostaRiga | None = None
     lettura_incerta: bool = False
@@ -229,6 +232,18 @@ class PraticaDettaglio(PraticaOut):
     n_collegate: int = 0
 
 
+class ProtocolloDocOut(_Out):
+    """Un protocollo citato dal documento (contratto 1.3): il proprio o uno richiamato."""
+    numero: str
+    anno: int | None
+    anno_dedotto: bool
+    data: dt.date | None
+    ruolo: str
+    fonte: str
+    frase: str
+    pagina: int
+
+
 class DocumentoOut(_Out):
     id: uuid.UUID
     nome_file: str
@@ -239,6 +254,7 @@ class DocumentoOut(_Out):
     caricato_il: dt.datetime
     principale: bool = False
     analisi: StatoAnalisiOut | None = None
+    protocolli: list[ProtocolloDocOut] = []
 
 
 class LavoroOut(_Out):
@@ -392,16 +408,29 @@ class PraticaRef(BaseModel):
     titolo: str | None = None
     protocollo: str | None = None
     comune: str | None = None
+    storica: bool | None = None
 
 
 class CollegamentoOut(BaseModel):
-    id: uuid.UUID | None          # nullo per i collegamenti automatici
+    id: uuid.UUID | None          # collegamento manuale tra pratiche; nullo per gli altri
     automatico: bool
     tipo: TipoCollegamentoOut
     etichetta: str                # già nel verso giusto rispetto alla pratica che si guarda
     nota: str | None
     pratica: PraticaRef
     creato_il: dt.datetime | None = None
+    livello: str = "pratica"      # pratica | documento (collegamento tra documenti delle due pratiche)
+    stato: str | None = None      # per i collegamenti tra documenti: automatico | proposto | confermato
+    collegamento_documento_id: uuid.UUID | None = None
+    documento_id: uuid.UUID | None = None          # il documento di questa pratica
+    altro_documento_id: uuid.UUID | None = None    # solo se l'altra pratica è visibile
+
+
+class CollegamentoDocumentoOut(_Out):
+    id: uuid.UUID
+    tipo: str
+    stato: str
+    deciso_il: dt.datetime | None
 
 
 class CollegamentoIn(BaseModel):
@@ -420,11 +449,12 @@ class RicercaRapidaOut(BaseModel):
 
 
 class PassoPercorso(BaseModel):
-    passo: str          # esposto | inoltro | proposta_ia | smistamento | validazione | azione | riscontro
+    passo: str          # esposto | inoltro | proposta_ia | smistamento | validazione | azione | verbale | riscontro
     stato: str          # concluso | in_corso | atteso
     titolo: str
     testo: str | None = None
     data: dt.datetime | None = None
+    protocollo: str | None = None   # protocollo proprio del documento («0005120/2025»; senza anno se non scritto)
     documento_id: uuid.UUID | None = None
     pagina: int | None = None
     pratica_collegata: PraticaRef | None = None
@@ -451,6 +481,44 @@ class HomeOut(BaseModel):
     ultimi_arrivi: list[PraticaRiga]
     fascicoli_piu_attivi: list[FascicoloOut]
     disaccordo: DisaccordoHome
+
+
+# --- importazioni (solo amministratore: solo conteggi, mai nomi di file o contenuti) ----------------------
+
+class CartellaImportOut(BaseModel):
+    cartella: str        # relativa alla radice delle importazioni
+    file: int
+
+
+class ImportazioneIn(BaseModel):
+    cartella: str = Field(min_length=1, max_length=500)
+    prova: bool = False
+
+
+class ImportazioneOut(_Out):
+    id: uuid.UUID
+    tipo: str
+    cartella: str | None
+    prova: bool
+    stato: str
+    avviata_da: uuid.UUID | None
+    avviata_il: dt.datetime
+    iniziata_il: dt.datetime | None
+    conclusa_il: dt.datetime | None
+    aggiornata_il: dt.datetime
+    conteggi: dict
+    esito: str | None
+    analisi: dict[str, int] = {}       # lavori del motore dei documenti del lotto, per stato (dal vivo)
+
+
+class ImportazioniOut(BaseModel):
+    configurata: bool                  # c'è una radice delle importazioni
+    cartelle: list[CartellaImportOut]
+    lotti: list[ImportazioneOut]
+
+
+class RicalcoloOut(BaseModel):
+    conteggi: dict
 
 
 PraticaDettaglio.model_rebuild()

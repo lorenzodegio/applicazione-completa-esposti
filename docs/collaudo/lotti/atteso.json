@@ -1,0 +1,68 @@
+{
+ "lotto1": {
+  "documenti": 52,
+  "pratiche": 20,
+  "doppioni_nel_lotto": 1,
+  "saltati_per_formato": {
+   ".eml": 1,
+   ".jpg": 2,
+   ".txt": 1
+  },
+  "gia_presenti": 0,
+  "proposte_stesso_luogo_tra_pratiche": 1,
+  "documenti_per_gruppo": {
+   "g01": 4,
+   "g02": 4,
+   "g03": 6,
+   "g04": 4,
+   "g05": 1,
+   "g06": 2,
+   "g07": 2,
+   "g08": 3,
+   "g09": 2,
+   "g10": 2,
+   "g11": 2,
+   "g12": 2,
+   "g13": 2,
+   "g14": 1,
+   "g14b": 1,
+   "g15": 4,
+   "g16": 3,
+   "g17": 1,
+   "g18": 3,
+   "g19": 3
+  }
+ },
+ "lotto2": {
+  "documenti": 5,
+  "gia_presenti": 1,
+  "saltati_per_formato": {
+   ".txt": 1
+  },
+  "pratiche_dopo": 21,
+  "documenti_per_gruppo_dopo": {
+   "g01": 4,
+   "g02": 4,
+   "g03": 6,
+   "g04": 4,
+   "g05": 3,
+   "g06": 3,
+   "g07": 2,
+   "g08": 3,
+   "g09": 2,
+   "g10": 2,
+   "g11": 2,
+   "g12": 2,
+   "g13": 2,
+   "g14": 1,
+   "g14b": 1,
+   "g15": 4,
+   "g16": 3,
+   "g17": 2,
+   "g18": 3,
+   "g19": 3,
+   "g21": 1
+  }
+ },
+ "note": "g12/g13: stesso numero, anni diversi (separate); g14/g14b: anno dedotto a più di 18 mesi (separate); g09/g10: proposta «stesso luogo» (separate finché una persona non conferma); g16/g17: stesso luogo a dieci mesi (nessuna proposta); g06: l'esposto arriva col secondo lotto e la pratica dell'esposto assorbe quella del primo lotto (svuotata)."
+}

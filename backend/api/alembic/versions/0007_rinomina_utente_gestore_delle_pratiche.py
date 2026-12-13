@@ -1,4 +1,4 @@
-"""Rinomina l'account demo dello smistatore.
+"""rinomina l'account demo dello smistatore
 
 Revision ID: 0007
 Revises: 0006
@@ -25,7 +25,6 @@ def upgrade() -> None:
         sa.text("SELECT id FROM utente WHERE username = :username"),
         {"username": NUOVO_USERNAME},
     ).first()
-
     if vecchio and nuovo:
         raise RuntimeError(
             "Impossibile rinominare l'account: esistono già sia 'smistatore' "
@@ -48,7 +47,6 @@ def downgrade() -> None:
         sa.text("SELECT id FROM utente WHERE username = :username"),
         {"username": VECCHIO_USERNAME},
     ).first()
-
     if nuovo and vecchio:
         raise RuntimeError(
             "Impossibile annullare la rinomina: esistono già entrambi gli username."

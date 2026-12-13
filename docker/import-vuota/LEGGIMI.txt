@@ -1,0 +1,1 @@
+Cartella vuota: radice predefinita dell'importazione in blocco (IMPORT_DIR), montata in sola lettura.

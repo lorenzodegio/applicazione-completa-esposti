@@ -26,7 +26,7 @@ def azioni(db, pratica_id):
 def test_stati_non_ammessi_non_sono_in_tabella():
     stati = list(Stato)
     ammesse = set(TRANSIZIONI)
-    assert (Stato.IN_ANALISI, Stato.CHIUSA) not in ammesse
+    assert not TRANSIZIONI[(Stato.IN_ANALISI, Stato.CHIUSA)].ruoli     # solo il sistema (pratiche storiche)
     assert (Stato.DA_SMISTARE, Stato.IN_LAVORAZIONE) not in ammesse
     assert all(a != d for d, a in ammesse) and all(d in stati and a in stati for d, a in ammesse)
 
@@ -38,6 +38,7 @@ def test_stati_non_ammessi_non_sono_in_tabella():
     (Stato.DA_SMISTARE, Stato.IN_LAVORAZIONE, "smi", 409),
     (Stato.DA_VALIDARE, Stato.IN_LAVORAZIONE, "op", 409),   # solo con la validazione (fase 3)
     (Stato.IN_ANALISI, Stato.DA_SMISTARE, "smi", 409),      # solo il sistema
+    (Stato.IN_ANALISI, Stato.CHIUSA, "smi", 409),           # solo il sistema (pratiche storiche)
 ])
 def test_transizioni_generiche(s, accedi, crea_pratica, da, a, chi, atteso):
     p = crea_pratica(da, s["a"] if da != Stato.IN_ANALISI and da != Stato.DA_SMISTARE else None)

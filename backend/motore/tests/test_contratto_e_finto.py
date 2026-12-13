@@ -23,7 +23,15 @@ def invia_e_concludi(m, nome, dati=b"x", sha=None, id_lavoro="lavoro-1"):
     return m.stato(id_lavoro)
 
 
-@pytest.mark.parametrize("nome", ["lettura_pulita", "lettura_incerta", "riscontro"])
+ESEMPI = ["lettura_pulita", "lettura_incerta", "riscontro", "verbale_sopralluogo", "protocollo_senza_anno"]
+
+
+def esempio(nome: str) -> dict:
+    return json.loads((CONTRATTO / "esempi" / f"{nome}.json").read_text(encoding="utf-8")
+                      .replace("{{documento_id}}", "d").replace("{{sha256}}", SHA))
+
+
+@pytest.mark.parametrize("nome", ESEMPI)
 def test_esempi_rispettano_il_contratto(nome):
     testo = (CONTRATTO / "esempi" / f"{nome}.json").read_text().replace("{{documento_id}}", "d").replace("{{sha256}}", SHA)
     Risultato.model_validate_json(testo)
@@ -182,6 +190,120 @@ def test_si_accetta_qualunque_versione_1_x(versione, valida):
             Risultato.model_validate(dati)
 
 
-def test_versione_del_contratto_e_1_2():
+def test_versione_del_contratto_e_1_3():
     from motore.contratto import VERSIONE_CONTRATTO
-    assert VERSIONE_CONTRATTO == "1.2"
+    assert VERSIONE_CONTRATTO == "1.3"
+
+
+# --- contratto 1.3: protocolli, da_cache, luogo, verbale di sopralluogo ------------------------------------------
+
+@pytest.mark.parametrize("nome", ESEMPI)
+def test_esempi_1_3_hanno_protocolli_da_cache_e_al_piu_un_proprio(nome):
+    r = Risultato.model_validate(esempio(nome))
+    assert r.versione_contratto == "1.3" and r.da_cache is False and r.protocolli is not None
+    propri = [p for p in r.protocolli if p.ruolo == "proprio"]
+    assert len(propri) <= 1 and all(len(p.numero) == 7 and p.numero.isdigit() for p in r.protocolli)
+    if propri:   # `protocollo` (campo storico) = il proprio
+        assert r.protocollo.numero.split("/")[0] == propri[0].numero and r.protocolli[0].ruolo == "proprio"
+
+
+def test_esempi_1_3_riscontro_verbale_e_anno_dedotto():
+    ris = Risultato.model_validate(esempio("riscontro"))
+    assert [(p.numero, p.ruolo) for p in ris.protocolli] == [("0003390", "proprio"), ("0003177", "richiamato")]
+    verb = Risultato.model_validate(esempio("verbale_sopralluogo"))
+    assert verb.tipo_documento.valore == "verbale_sopralluogo" and verb.scheda.luogo.valore.startswith("via dei Gelsi")
+    assert ("0005120", "richiamato") in [(p.numero, p.ruolo) for p in verb.protocolli]
+    senza = Risultato.model_validate(esempio("protocollo_senza_anno"))
+    assert senza.protocollo.numero == "0002210" and all(p.anno_dedotto for p in senza.protocolli)
+
+
+@pytest.mark.parametrize("campo", ["protocolli", "da_cache"])
+def test_dal_1_3_protocolli_e_da_cache_sono_obbligatori(campo):
+    from pydantic import ValidationError
+    dati = esempio("lettura_pulita")
+    del dati[campo]
+    with pytest.raises(ValidationError):
+        Risultato.model_validate(dati)
+    dati["versione_contratto"] = "1.2"           # un risultato 1.2 resta valido
+    Risultato.model_validate(dati)
+
+
+def test_al_piu_un_protocollo_proprio():
+    from pydantic import ValidationError
+    dati = esempio("riscontro")
+    dati["protocolli"][1]["ruolo"] = "proprio"
+    with pytest.raises(ValidationError):
+        Risultato.model_validate(dati)
+
+
+def test_numero_di_protocollo_sempre_7_cifre():
+    from pydantic import ValidationError
+    dati = esempio("lettura_pulita")
+    dati["protocolli"][0]["numero"] = "4512/2025"
+    with pytest.raises(ValidationError):
+        Risultato.model_validate(dati)
+
+
+@pytest.mark.parametrize("tipo,numero,data,frase,atteso", [
+    ("esposto", "0005120/2025", "2025-04-11", "Prot. n. 0005120/2025", ("0005120", 2025, "proprio")),
+    ("riscontro_ats", "0003177/2025", None, "Rif. Prot. 0003177/2025", ("0003177", 2025, "richiamato")),
+    ("riscontro_ats", "0003390/2025", None, "Prot. n. 0003390/2025", ("0003390", 2025, "proprio")),
+    ("esposto", "4512", "2024-02-01", "Protocollo 4512", ("0004512", 2024, "proprio")),   # anno dalla data del protocollo
+    ("esposto", "4512", None, "Protocollo 4512", ("0004512", None, "proprio")),
+])
+def test_da_un_risultato_1_2_si_ricavano_i_protocolli(tipo, numero, data, frase, atteso):
+    dati = esempio("lettura_pulita")
+    for campo in ("protocolli", "da_cache"):
+        del dati[campo]
+    dati["versione_contratto"], dati["tipo_documento"]["valore"] = "1.2", tipo
+    dati["protocollo"] = {"numero": numero, "data": data, "frase": frase, "pagina": 1}
+    r = Risultato.model_validate(dati)
+    assert [(p.numero, p.anno, p.ruolo) for p in r.protocolli] == [atteso]
+    assert not r.protocolli[0].anno_dedotto
+
+
+def test_da_un_risultato_1_2_senza_protocollo_lista_vuota():
+    dati = esempio("lettura_pulita")
+    for campo in ("protocolli", "da_cache"):
+        del dati[campo]
+    dati["versione_contratto"], dati["protocollo"] = "1.2", None
+    assert Risultato.model_validate(dati).protocolli == []
+
+
+def test_finto_cache_per_impronta_con_id_della_richiesta_attuale():
+    import hashlib
+    m = motore_finto_in_processo()
+    h = hashlib.sha256(b"stesso").hexdigest()
+    for i, did in enumerate(["doc-a", "doc-b"]):
+        m.invia(id_lavoro=f"l{i}", documento=io.BytesIO(b"stesso"), nome_file="esposto.pdf", tipo_mime=None,
+                documento_id=did, sha256=h)
+        m.stato(f"l{i}")
+        r = m.stato(f"l{i}").risultato
+        assert r.documento.id == did and r.da_cache is (i == 1)
+        m.conferma(f"l{i}")                     # cancella il lavoro, non la cache
+    assert m.salute().stato == "pronto"
+
+
+def test_finto_indice_per_impronta_dei_lotti_sintetici():
+    import hashlib
+    from fastapi.testclient import TestClient
+    from motore.client import MotoreHttp
+    from motore.finto.app import crea_app
+    h = hashlib.sha256(b"lotto").hexdigest()
+    indice = {h: {"tipo": "verbale_sopralluogo", "data": "2024-05-02", "comune": "Pievalta",
+                  "luogo": "via del Mulino Vecchio 8, Pievalta", "frase_luogo": "in via del Mulino Vecchio 8, Pievalta",
+                  "tema": "Cani", "protocolli": [
+                      {"numero": "0001234", "anno": 2024, "data": "2024-05-02", "ruolo": "proprio",
+                       "frase": "Prot. n. 0001234/2024 del 02/05/2024"},
+                      {"numero": "0000987", "anno": 2024, "anno_dedotto": True, "ruolo": "richiamato",
+                       "frase": "rif. prot. 987"}]}}
+    m = MotoreHttp(http_client=TestClient(crea_app(indice=indice), base_url="http://finto"))
+    m.invia(id_lavoro="l1", documento=io.BytesIO(b"lotto"), nome_file="riscontro_nome_ingannevole.pdf",
+            tipo_mime=None, documento_id="d1", sha256=h)
+    m.stato("l1")
+    r = m.stato("l1").risultato
+    assert r.tipo_documento.valore == "verbale_sopralluogo" and r.protocollo.numero == "0001234/2024"
+    assert [(p.numero, p.anno, p.anno_dedotto, p.ruolo) for p in r.protocolli] == [
+        ("0001234", 2024, False, "proprio"), ("0000987", 2024, True, "richiamato")]
+    assert r.scheda.luogo.valore == "via del Mulino Vecchio 8, Pievalta" and r.scheda.data_doc.valore.isoformat() == "2024-05-02"
+    assert "Prot. n. 0001234/2024" in r.pagine[0].testo and r.temi[0].valore == "Cani"

@@ -1,4 +1,6 @@
 """Collegamenti, percorso, fascicoli, Home e filtri di Gestione pratiche."""
+import uuid
+
 import pytest
 from sqlalchemy import select
 
@@ -159,7 +161,7 @@ def test_ricerca_rapida_solo_pratiche_visibili(s, accedi, crea_pratica, db):
 # --- percorso ----------------------------------------------------------------------------------------------------
 
 def carica(smi, nome):
-    return smi.post(f"{P}/pratiche", files=[("files", (nome, f"contenuto di {nome}".encode(), PDF))]).json()["pratica"]["id"]
+    return smi.post(f"{P}/pratiche", files=[("files", (nome, f"contenuto di {nome} {uuid.uuid4()}".encode(), PDF))]).json()["pratica"]["id"]
 
 
 def test_percorso_completo_di_un_esposto(s, accedi, worker, crea_pratica, db):

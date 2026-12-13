@@ -61,6 +61,9 @@ export function TabDocumenti({ p }: { p: PraticaDettaglio }) {
             <span className="corpo">
               <span className="titolo">{d.nome_file}{d.principale ? " · principale" : ""}</span>
               <span className="meta">{etichettaTipo(d.tipo_documento)} · caricato il {dataOra(d.caricato_il)} · {Math.max(1, Math.round((d.dimensione ?? 0) / 1024))} KB</span>
+              {d.protocolli && d.protocolli.length > 0 && (
+                <span className="meta">{d.protocolli.map((x) => `${x.ruolo === "proprio" ? "Prot." : "Richiama prot."} ${x.numero}${x.anno ? `/${x.anno}` : ""}${x.anno_dedotto ? " (anno dedotto)" : ""}`).join(" · ")}</span>
+              )}
             </span>
             <StatoAnalisi d={d} />
             <a className="btn secondario piccolo" href={api.urlContenuto(d.id)} target="_blank" rel="noreferrer">Apri</a>

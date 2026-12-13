@@ -9,7 +9,7 @@ from ..db import get_db
 from ..deps import smistatore_o_operatore
 from ..models import Collegamento, Pratica, TipoCollegamento, Utente
 from ..percorso import percorso
-from ..permessi import carica_pratica, pratiche_visibili
+from ..permessi import carica_pratica, pratiche_elencabili
 from ..registro import registra
 from ..schemas import (
     CollegamentoIn, CollegamentoOut, PassoPercorso, RicercaRapidaOut,
@@ -29,7 +29,7 @@ def ricerca_rapida(q: str = Query(min_length=2, max_length=100), escludi: uuid.U
                    utente: Utente = Depends(smistatore_o_operatore), db: Session = Depends(get_db)) -> list[Pratica]:
     """Per scegliere la pratica da collegare: solo quelle che l'utente vede."""
     t = f"%{_escape(q)}%"
-    stmt = pratiche_visibili(utente).where(or_(Pratica.numero.ilike(t), Pratica.protocollo.ilike(t),
+    stmt = pratiche_elencabili(utente).where(or_(Pratica.numero.ilike(t), Pratica.protocollo.ilike(t),
                                               Pratica.titolo.ilike(t), Pratica.comune.ilike(t)))
     if escludi:
         stmt = stmt.where(Pratica.id != escludi)

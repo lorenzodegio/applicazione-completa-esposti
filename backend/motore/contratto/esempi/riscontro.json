@@ -1,5 +1,5 @@
 {
-  "versione_contratto": "1.2",
+  "versione_contratto": "1.3",
   "versione_motore": "finto-1.0.0",
   "documento": {
     "id": "{{documento_id}}",
@@ -10,28 +10,56 @@
     "motivo": "Lettera di ATS al segnalante che riferisce l'esito del sopralluogo."
   },
   "protocollo": {
-    "numero": "0003177/2025",
-    "data": "2025-04-02",
-    "frase": "Rif. Prot. 0003177/2025",
+    "numero": "0003390/2025",
+    "data": "2025-05-06",
+    "frase": "Prot. n. 0003390/2025 del 06/05/2025",
     "pagina": 1
   },
+  "protocolli": [
+    {
+      "numero": "0003390",
+      "anno": 2025,
+      "anno_dedotto": false,
+      "data": "2025-05-06",
+      "ruolo": "proprio",
+      "fonte": "testo",
+      "frase": "Prot. n. 0003390/2025 del 06/05/2025",
+      "pagina": 1
+    },
+    {
+      "numero": "0003177",
+      "anno": 2025,
+      "anno_dedotto": false,
+      "data": null,
+      "ruolo": "richiamato",
+      "fonte": "testo",
+      "frase": "Rif. Prot. 0003177/2025",
+      "pagina": 1
+    }
+  ],
+  "da_cache": false,
   "pagine": [
     {
       "numero": 1,
       "acquisizione": "ocr",
       "lettura_incerta": false,
       "motivo_incertezza": null,
-      "testo": "Rif. Prot. 0003177/2025. Si comunica che il sopralluogo sul cane tenuto alla catena ha avuto esito positivo."
+      "testo": "Prot. n. 0003390/2025 del 06/05/2025\nRif. Prot. 0003177/2025. Si comunica che il sopralluogo sul cane tenuto alla catena ha avuto esito positivo."
     }
   ],
   "lettura_incerta": false,
   "scheda": {
-    "data_doc": null,
+    "data_doc": {
+      "valore": "2025-05-06",
+      "frase": "Prot. n. 0003390/2025 del 06/05/2025",
+      "pagina": 1
+    },
     "comune": {
       "valore": "Borgoverde",
       "frase": "Gentile segnalante di Borgoverde",
       "pagina": 1
     },
+    "luogo": null,
     "ambito": [],
     "ambito_altro": null,
     "problematica": [],

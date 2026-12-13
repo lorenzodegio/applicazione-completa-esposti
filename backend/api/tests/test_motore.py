@@ -1,5 +1,6 @@
 """Prove end-to-end con il finto motore: caricamento → coda → worker → risultato → API."""
 import hashlib
+import uuid
 from pathlib import Path
 
 import pytest
@@ -38,7 +39,8 @@ def s(crea_ufficio, crea_utente):
 
 
 def carica(client, *nomi, **campi):
-    files = [("files", (n, f"contenuto sintetico di {n}".encode(), PDF)) for n in nomi]
+    # contenuto unico: lo stesso file caricato due volte è un doppione (409)
+    files = [("files", (n, f"contenuto sintetico di {n} {uuid.uuid4()}".encode(), PDF)) for n in nomi]
     r = client.post(f"{P}/pratiche", files=files, data=campi)
     assert r.status_code == 201, r.text
     return r.json()
@@ -143,7 +145,11 @@ def test_riscontro_riconosciuto(s, accedi, worker):
     pid = carica(smi, "riscontro_ats.pdf")["pratica"]["id"]
     worker()
     d = smi.get(f"{P}/pratiche/{pid}").json()
-    assert d["tipo"] == "riscontro_ats" and d["protocollo"] == "0003177/2025"
+    # contratto 1.3: `protocollo` è il protocollo PROPRIO del riscontro; quello dell'esposto sta in `protocolli`
+    assert d["tipo"] == "riscontro_ats" and d["protocollo"] == "0003390/2025"
+    doc = smi.get(f"{P}/pratiche/{pid}/documenti").json()[0]
+    assert [(p["numero"], p["anno"], p["ruolo"]) for p in doc["protocolli"]] == [
+        ("0003390", 2025, "proprio"), ("0003177", 2025, "richiamato")]
 
 
 def test_la_precompilazione_non_sovrascrive_quello_che_c_e_gia(s, accedi, worker):
@@ -308,8 +314,7 @@ def test_contenuto_restituisce_i_byte_originali_e_registra_l_apertura(s, accedi,
     r = carica(smi, "esposto_cani.pdf")
     did, pid = r["documenti"][0]["id"], r["pratica"]["id"]
     resp = smi.get(f"{P}/documenti/{did}/contenuto")
-    atteso = b"contenuto sintetico di esposto_cani.pdf"
-    assert resp.status_code == 200 and resp.content == atteso
+    assert resp.status_code == 200 and resp.content.startswith(b"contenuto sintetico di esposto_cani.pdf ")
     assert resp.headers["content-type"] == PDF and resp.headers["x-content-type-options"] == "nosniff"
     assert "documento.apri" in azioni(db, pid)
     assert hashlib.sha256(resp.content).hexdigest() == r["documenti"][0]["sha256"]

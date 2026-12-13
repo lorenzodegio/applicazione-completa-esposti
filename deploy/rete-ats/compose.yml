@@ -29,10 +29,19 @@ services:
       ESPOSTI_DATABASE_URL: postgresql+psycopg://esposti:${DB_PASSWORD}@db:5432/esposti
       ESPOSTI_AMBIENTE: produzione
       ESPOSTI_COOKIE_SECURE: ${COOKIE_SECURE:-false}      # true solo con HTTPS (./avvia.sh --https)
+      # archivio: «locale» (volume Docker) oppure «cartella» (libreria SharePoint sincronizzata da OneDrive, vedi ./avvia.sh --onedrive)
+      ESPOSTI_ARCHIVIO_TIPO: ${ARCHIVIO_TIPO:-locale}
       ESPOSTI_ARCHIVIO_RADICE: /dati/archivio
+      ESPOSTI_CARTELLA_RADICE: /sharepoint
       ESPOSTI_DIR_TEMPORANEA: /tmp/esposti-lavoro
       ESPOSTI_MOTORE_URL: ${MOTORE_URL:-http://motore:8080}
-    volumes: [ "archivio:/dati" ]
+    volumes:
+      - "archivio:/dati"
+      # cartella OneDrive/SharePoint (con ARCHIVIO_TIPO=cartella). create_host_path: false = se il percorso e' sbagliato dà errore invece di creare una cartella vuota
+      - type: bind
+        source: ${CARTELLA_SHAREPOINT:-./sharepoint-vuota}
+        target: /sharepoint
+        bind: { create_host_path: false }
     command: ["sh", "-c", "alembic upgrade head && exec uvicorn api.main:app --host 0.0.0.0 --port 8000 --proxy-headers --forwarded-allow-ips='*'"]
     depends_on:
       db: { condition: service_healthy }
@@ -50,7 +59,13 @@ services:
     image: esposti-backend:rete
     restart: unless-stopped
     environment: *backend-env
-    volumes: [ "archivio:/dati" ]
+    volumes:
+      - "archivio:/dati"
+      # cartella OneDrive/SharePoint (con ARCHIVIO_TIPO=cartella). create_host_path: false = se il percorso e' sbagliato dà errore invece di creare una cartella vuota
+      - type: bind
+        source: ${CARTELLA_SHAREPOINT:-./sharepoint-vuota}
+        target: /sharepoint
+        bind: { create_host_path: false }
     command: ["python", "-m", "api.worker"]
     # i documenti temporanei solo in memoria, mai sul disco del container
     tmpfs: [ "/tmp/esposti-lavoro:size=1g,mode=1777" ]
