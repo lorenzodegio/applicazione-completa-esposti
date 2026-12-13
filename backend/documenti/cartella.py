@@ -12,6 +12,8 @@ from .interfaccia import (AREA_ACQUISIRE, AREA_ARCHIVIO, AREA_LAVORO, ErroreArch
 
 _SUFFISSO = re.compile(r"^[a-z0-9]+(\.[a-z0-9]+)*$")
 _AREE = {AREA_LAVORO: "Lavoro", AREA_ARCHIVIO: "Archivio"}
+_NON_AMMESSI = re.compile(r'[<>:"/\\|?*\x00-\x1f]')   # caratteri vietati da Windows/OneDrive nei nomi di file
+_RISERVATI = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
 
 
 class ArchivioCartellaSincronizzata:
@@ -42,6 +44,24 @@ class ArchivioCartellaSincronizzata:
         ext = Path(os.path.basename(nome.replace("\\", "/"))).suffix.lower()
         return ext if re.fullmatch(r"\.[a-z0-9]{1,8}", ext) else ""
 
+    @staticmethod
+    def _stem_leggibile(nome: str) -> str:
+        """Nome del file senza estensione, ripulito per Windows/OneDrive. Vuoto se non utilizzabile."""
+        base = os.path.basename(nome.replace("\\", "/"))
+        stem = _NON_AMMESSI.sub("_", Path(base).stem).strip(" .")[:120].rstrip(" .")
+        return "" if stem.lower() in _RISERVATI else stem
+
+    @staticmethod
+    def _stem_libero(cartella: Path, stem: str) -> str:
+        """Aggiunge « (2)», « (3)»… finché nessun file della cartella (documento o file accanto, es. .testo.json)
+        usa già quel nome: documenti con lo stesso nome ma estensione diversa non devono condividere il testo."""
+        presenti = [f.name.lower() for f in cartella.iterdir()] if cartella.is_dir() else []
+        candidato, n = stem, 1
+        while any(nome.startswith(candidato.lower() + ".") for nome in presenti):
+            n += 1
+            candidato = f"{stem} ({n})"
+        return candidato
+
     def salva(self, pratica_id: uuid.UUID, nome_file: str, contenuto: BinaryIO,
               id_documento: uuid.UUID | None = None, *, area: str = AREA_LAVORO,
               cartella: str | None = None) -> RiferimentoArchivio:
@@ -49,7 +69,11 @@ class ArchivioCartellaSincronizzata:
         parti = [p for p in (cartella or str(pratica_id),) if p]
         if any(p in (".", "..") or "/" in p or "\\" in p for p in parti):
             raise ErroreArchivio("Nome cartella non valido")
-        dest = base.joinpath(*parti, f"{id_documento or uuid.uuid4()}{self._estensione(nome_file)}")
+        # Nome leggibile (quello originale del file) invece del codice interno: chi apre la cartella su
+        # SharePoint deve riconoscere i documenti. Il collegamento con il database resta il percorso, non il nome.
+        stem = self._stem_leggibile(nome_file) or str(id_documento or uuid.uuid4())
+        stem = self._stem_libero(base.joinpath(*parti), stem)
+        dest = base.joinpath(*parti, f"{stem}{self._estensione(nome_file)}")
         return self._scrivi(dest, contenuto, area, "/".join(parti))
 
     def _scrivi(self, dest: Path, contenuto: BinaryIO | bytes, area: str | None = None,
