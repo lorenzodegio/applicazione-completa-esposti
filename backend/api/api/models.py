@@ -159,6 +159,22 @@ class Documento(Base):
     sostituito_da: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("documento.id"))
     importazione_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("importazione.id"), index=True)
 
+    # dove sta su SharePoint (vuoti con l'archivio locale): area («lavoro» | «archivio») e cartella. L'area segue lo
+    # stato della pratica (CHIUSA → archivio), la cartella è il numero della pratica: se differiscono, il worker sposta.
+    area_archivio: Mapped[str | None] = mapped_column(String(16))
+    cartella_archivio: Mapped[str | None] = mapped_column(String(200))
+
+
+class ElementoSharePoint(Base):
+    """File di SharePoint già esaminato dalla scansione (importato, doppione, saltato, scartato, errore): non si
+    riesamina, e non si riscarica, finché non cambia (`etag`). Nessun nome di file: solo identificativo e impronta."""
+    __tablename__ = "sharepoint_elemento"
+    id_archivio: Mapped[str] = mapped_column(Text, primary_key=True)
+    etag: Mapped[str] = mapped_column(Text)
+    esito: Mapped[str] = mapped_column(String(16))
+    sha256: Mapped[str | None] = mapped_column(String(64))
+    esaminato_il: Mapped[dt.datetime] = _ora()
+
 
 class ProtocolloDocumento(Base):
     """Protocolli citati da un documento (contratto 1.3, `protocolli`): l'ultimo risultato li sostituisce."""

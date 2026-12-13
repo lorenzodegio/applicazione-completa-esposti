@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from documenti import ArchivioDocumenti, ErroreArchivio
 
 from ..analisi import risultati_documento, stato_analisi_documento
-from ..archivio import get_archivio
+from ..archivio import area_della_pratica, get_archivio
 from ..coda import accoda
 from ..config import get_settings
 from ..db import get_db
@@ -41,7 +41,8 @@ def _salva_file(db: Session, archivio: ArchivioDocumenti, pratica: Pratica, f: U
     cfg = get_settings()
     nome = (f.filename or "documento").replace("\\", "/").split("/")[-1][:500] or "documento"
     doc_id = uuid.uuid4()
-    rif = archivio.salva(pratica.id, nome, f.file, id_documento=doc_id)
+    rif = archivio.salva(pratica.id, nome, f.file, id_documento=doc_id,
+                         area=area_della_pratica(pratica.stato), cartella=pratica.numero)
     if rif.dimensione == 0:
         archivio.elimina(rif.id_archivio)
         raise HTTPException(422, f"Il file «{nome}» è vuoto")
@@ -56,7 +57,7 @@ def _salva_file(db: Session, archivio: ArchivioDocumenti, pratica: Pratica, f: U
     doc = Documento(id=doc_id, pratica_id=pratica.id, nome_file=nome,
                     tipo_mime=f.content_type or mimetypes.guess_type(nome)[0], dimensione=rif.dimensione,
                     sha256=rif.sha256, archivio=TipoArchivio(rif.archivio), id_archivio=rif.id_archivio,
-                    caricato_da=utente.id,
+                    area_archivio=rif.area, cartella_archivio=rif.cartella, caricato_da=utente.id,
                     caricato_il=dt.datetime.now(dt.timezone.utc))  # non now() del DB: stesso istante in una transazione
     db.add(doc)
     db.flush()

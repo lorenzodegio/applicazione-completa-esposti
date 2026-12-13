@@ -22,7 +22,7 @@ from .registro import registra
 # Tutte le tabelle legate alle pratiche (uno solo TRUNCATE: si riferiscono l'una all'altra).
 TABELLE = ["registro_azioni", "nota_interna", "cambio_stato", "assegnazione", "collegamento", "attivita",
            "pratica_tema", "valutazione", "collegamento_documento", "protocollo_documento", "risultato_motore",
-           "lavoro_motore", "documento", "pratica", "importazione"]
+           "lavoro_motore", "documento", "pratica", "importazione", "sharepoint_elemento"]
 RESTANO = ["ufficio", "utente", "sessione", "tema", "voce_vocabolario", "tipo_collegamento"]
 TRIGGER_REGISTRO = ["registro_azioni_no_truncate", "registro_azioni_no_modifiche"]
 
@@ -77,6 +77,9 @@ def main() -> None:
         for t, n in prima.items():
             print(f"  {t:<18} {n}")
         print(f"  archivio            {file_archivio(radice)} file in {radice}")
+        if cfg.archivio_tipo == "sharepoint":
+            print("  SharePoint: i file sul sito NON si toccano; alla prossima scansione del worker\n"
+                  "              ricompaiono come pratiche nuove (la memoria dei file già esaminati si svuota).")
         print("Restano: " + ", ".join(f"{t} {n}" for t, n in restano.items()))
         if not args.conferma:
             print("\nNessuna modifica. Per svuotare: python -m api.azzera --conferma (con il worker fermo).")

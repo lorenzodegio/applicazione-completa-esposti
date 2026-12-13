@@ -1007,7 +1007,7 @@ export interface components {
          * Canale
          * @enum {string}
          */
-        Canale: "caricamento_manuale" | "import_cartella" | "importazione_storica";
+        Canale: "caricamento_manuale" | "import_cartella" | "importazione_storica" | "sharepoint";
         /** CartellaImportOut */
         CartellaImportOut: {
             /** Cartella */

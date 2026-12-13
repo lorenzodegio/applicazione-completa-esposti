@@ -12,8 +12,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = True
     login_max_tentativi: int = 5
     login_finestra_minuti: int = 15
-    # archivio documenti (cartella locale, fuori dal repository) e file temporanei del worker
+    # archivio documenti: «locale» (cartella fuori dal repository) o «sharepoint» (Microsoft Graph, docs/sharepoint.md)
+    archivio_tipo: str = "locale"  # locale | cartella (OneDrive sincronizzato) | sharepoint (Graph)
     archivio_radice: str = "~/.esposti/archivio"
+    cartella_radice: str = "/sharepoint"  # radice montata da Windows: contiene Lavoro/ e Archivio/
     dir_temporanea: str | None = None
     max_mb_per_file: int = 50
     max_file_per_richiesta: int = 20
@@ -27,6 +29,19 @@ class Settings(BaseSettings):
     # sottocartella, mai un percorso libero. Vuota = importazione non configurata.
     import_radice: str = ""
     import_file_per_giro: int = 20   # il worker scorre un lotto a blocchi, alternando con le analisi
+
+    # SharePoint (solo con archivio_tipo = sharepoint). Accesso applicativo: il segreto sta solo nell'ambiente.
+    sp_tenant_id: str = ""
+    sp_client_id: str = ""
+    sp_client_secret: str = ""
+    sp_sito: str = ""                    # «contoso.sharepoint.com:/sites/ats»
+    sp_libreria: str = "Documenti"
+    sp_cartella_lavoro: str = "Lavoro"
+    sp_cartella_archivio: str = "Archivio"
+    sp_cartella_acquisire: str = "Da acquisire"
+    sp_intervallo_scansione_s: int = 60  # ogni quanto il worker cerca i file messi direttamente su SharePoint
+    sp_eta_minima_s: int = 120           # un file modificato da meno di così non si importa ancora (potrebbe essere in corso)
+
 
 
 @lru_cache

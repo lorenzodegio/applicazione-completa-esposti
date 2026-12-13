@@ -41,7 +41,7 @@ export function GestionePratiche() {
   const filtri = leggiFiltri(sp);
   const [testo, setTesto] = useState(sp.get("q") ?? "");
   const fascicoli = useQuery({ queryKey: ["fascicoli"], queryFn: api.fascicoli, staleTime: 30_000 });
-  const q = useQuery({ queryKey: ["pratiche", filtri], queryFn: () => api.pratiche(filtri) });
+  const q = useQuery({ queryKey: ["pratiche", filtri], queryFn: () => api.pratiche(filtri), refetchInterval: 15000 });
 
   const imposta = (cambi: Record<string, string | null>) => {
     const n = new URLSearchParams(sp);

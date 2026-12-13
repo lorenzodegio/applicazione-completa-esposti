@@ -1,3 +1,5 @@
+# Stack autonomo per SharePoint: non monta mai il volume documentale locale /dati.
+# Avvio: docker compose -p esposti-sharepoint-test -f compose.sharepoint.yml up -d --build
 # Gestione esposti — ambiente completo in Docker (solo dati SINTETICI).
 #
 #   docker compose up -d --build                          # con il finto motore
@@ -6,25 +8,31 @@
 #
 # Backoffice: http://127.0.0.1:5173 · API: http://127.0.0.1:8100/api/v1 (8000 sull'host è occupata).
 # Le prove (profilo "prove") si lanciano con scripts/prove.sh: vedi docs/avvio.md.
-name: esposti-app
+name: esposti-sharepoint
 
 x-backend-env: &backend-env
   ESPOSTI_DATABASE_URL: postgresql+psycopg://esposti:esposti@db:5432/esposti
   ESPOSTI_AMBIENTE: sviluppo
   ESPOSTI_COOKIE_SECURE: "false"          # http in locale
+  ESPOSTI_ARCHIVIO_TIPO: ${ARCHIVIO_TIPO:-sharepoint}        # locale | sharepoint (docs/sharepoint.md; con sharepoint: DEMO=0)
   ESPOSTI_ARCHIVIO_RADICE: /dati/archivio
   ESPOSTI_DIR_TEMPORANEA: /tmp/esposti-lavoro
+  ESPOSTI_SP_TENANT_ID: ${SP_TENANT_ID:-}                # SharePoint: i valori stanno in un .env accanto a compose.yml, fuori dal repository
+  ESPOSTI_SP_CLIENT_ID: ${SP_CLIENT_ID:-}
+  ESPOSTI_SP_CLIENT_SECRET: ${SP_CLIENT_SECRET:-}
+  ESPOSTI_SP_SITO: ${SP_SITO:-}                          # es. contoso.sharepoint.com:/sites/ats
+  ESPOSTI_SP_LIBRERIA: ${SP_LIBRERIA:-Documenti}
+  ESPOSTI_SP_CARTELLA_LAVORO: ${SP_CARTELLA_LAVORO:-Lavoro}
+  ESPOSTI_SP_CARTELLA_ARCHIVIO: ${SP_CARTELLA_ARCHIVIO:-Archivio}
+  ESPOSTI_SP_CARTELLA_ACQUISIRE: ${SP_CARTELLA_ACQUISIRE:-Da acquisire}
   ESPOSTI_MOTORE_URL: ${MOTORE_URL:-http://motore-finto:8080}
-  ESPOSTI_DEMO: ${DEMO:-1}                # 0 = all'avvio non crea la demo (prove con documenti reali, docs/avvio.md)
-  ESPOSTI_IMPORT_RADICE: /import           # importazione in blocco: si sceglie solo una sottocartella di qui
+  ESPOSTI_DEMO: ${DEMO:-0}                # 0 = all'avvio non crea la demo (prove con documenti reali, docs/avvio.md)
+  ESPOSTI_IMPORT_RADICE: ""               # importazione da cartella locale disattivata in modalità SharePoint
 
 x-backend: &backend
   build: ./backend
   image: esposti-backend:dev
   environment: *backend-env
-  # IMPORT_DIR: cartella dei documenti da importare in blocco, SEMPRE in sola lettura (default: una cartella vuota;
-  # per i lotti sintetici IMPORT_DIR=./docs/collaudo/lotti). Vedi docs/avvio.md.
-  volumes: [ "archivio:/dati", "${IMPORT_DIR:-./docker/import-vuota}:/import:ro" ]
   depends_on:
     db: { condition: service_healthy }
 
@@ -41,7 +49,10 @@ services:
     <<: *backend
     # migrazioni + demo sintetica (ripetibile: se c'è già non rifà nulla; saltata con DEMO=0) e poi il server
     command: ["sh", "-c", "alembic upgrade head && { [ \"$$ESPOSTI_DEMO\" = 0 ] || python -m api.demo; } && exec uvicorn api.main:app --host 0.0.0.0 --port 8000"]
-    ports: [ "127.0.0.1:8100:8000" ]
+    ports: [ "127.0.0.1:${API_PORT:-8100}:8000" ]
+    # i file caricati dall'interfaccia sono tenuti in memoria dal server web (oltre 1 MB passerebbero da /tmp):
+    # in memoria, così con SharePoint non toccano mai il disco della macchina
+    tmpfs: [ "/tmp:size=512m,mode=1777" ]
     # esposti_interna: solo perché /salute possa interrogare il motore vero (GET /v1/salute)
     networks: [ default, esposti_interna ]
     healthcheck:
@@ -80,7 +91,7 @@ services:
       VITE_HOST_AMMESSI: backoffice             # nome con cui lo raggiunge il browser delle prove end-to-end
     volumes:                                    # sorgenti in sola lettura: Vite ricarica al volo
       - ./frontend/backoffice/src:/app/src:ro
-    ports: [ "127.0.0.1:5173:5173" ]
+    ports: [ "127.0.0.1:${BACKOFFICE_PORT:-5173}:5173" ]
     depends_on:
       api: { condition: service_healthy }
     healthcheck:
@@ -133,4 +144,3 @@ networks:
 
 volumes:
   pgdata: {}
-  archivio: {}

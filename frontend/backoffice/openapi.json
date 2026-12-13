@@ -486,7 +486,8 @@
         "enum": [
           "caricamento_manuale",
           "import_cartella",
-          "importazione_storica"
+          "importazione_storica",
+          "sharepoint"
         ],
         "title": "Canale",
         "type": "string"

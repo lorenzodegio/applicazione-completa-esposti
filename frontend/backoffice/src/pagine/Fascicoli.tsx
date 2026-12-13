@@ -8,7 +8,7 @@ import { useState } from "react";
 
 export function Fascicoli() {
   const { codice } = useParams();
-  const fascicoli = useQuery({ queryKey: ["fascicoli"], queryFn: api.fascicoli });
+  const fascicoli = useQuery({ queryKey: ["fascicoli"], queryFn: api.fascicoli, refetchInterval: 15000, refetchOnWindowFocus: true });
   if (fascicoli.isLoading) return <Caricamento />;
   if (fascicoli.error) return <MessaggioErrore errore={fascicoli.error} />;
   const elenco = fascicoli.data ?? [];
@@ -36,9 +36,9 @@ function Contenuto({ codice }: { codice: string }) {
   const [sp, setSp] = useSearchParams();
   const navigate = useNavigate();
   const [pagina, setPagina] = useState(1);
-  const q = useQuery({ queryKey: ["fascicolo", codice, pagina], queryFn: () => api.praticheFascicolo(codice, pagina) });
+  const q = useQuery({ queryKey: ["fascicolo", codice, pagina], queryFn: () => api.praticheFascicolo(codice, pagina), refetchInterval: 15000, refetchOnWindowFocus: true });
   const scelta = sp.get("pratica") ?? q.data?.items[0]?.id;
-  const percorso = useQuery({ queryKey: ["percorso", scelta], queryFn: () => api.percorso(scelta!), enabled: !!scelta });
+  const percorso = useQuery({ queryKey: ["percorso", scelta], queryFn: () => api.percorso(scelta!), enabled: !!scelta, refetchInterval: 15000, refetchOnWindowFocus: true });
   const attuale = q.data?.items.find((p) => p.id === scelta);
   return (
     <div className="colonne">

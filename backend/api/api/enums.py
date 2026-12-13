@@ -17,6 +17,9 @@ class Canale(StrEnum):
     import_cartella = "import_cartella"
     importazione_storica = "importazione_storica"   # documenti storici importati in blocco: pratiche già chiuse
 
+    sharepoint = "sharepoint"                       # file messo direttamente su SharePoint («Lavoro» o «Da acquisire»)
+
+
 
 class Stato(StrEnum):
     IN_ANALISI = "IN_ANALISI"

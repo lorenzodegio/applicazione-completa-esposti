@@ -17,7 +17,7 @@ const oggi = () => new Intl.DateTimeFormat("it-IT", { weekday: "long", day: "num
 
 export function Home() {
   const { me } = useSessione();
-  const q = useQuery({ queryKey: ["home"], queryFn: api.home });
+  const q = useQuery({ queryKey: ["home"], queryFn: api.home, refetchInterval: 15000 });
   const ruolo = me?.utente.ruolo;
   return (
     <>
